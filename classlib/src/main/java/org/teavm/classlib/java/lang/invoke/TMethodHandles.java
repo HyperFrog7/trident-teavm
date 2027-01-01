@@ -79,29 +79,37 @@ public class TMethodHandles {
         return new TMethodHandle();
     }
 
-    public static java.lang.invoke.VarHandle arrayElementVarHandle(Class<?> arrayClass) {
-        return null;
+    public static TVarHandle arrayElementVarHandle(Class<?> arrayClass) {
+        return TVarHandleSupport.arrayElementHandle(arrayClass);
     }
 
-    public static java.lang.invoke.VarHandle byteArrayViewVarHandle(Class<?> viewArrayClass, java.nio.ByteOrder byteOrder) {
-        return null;
+    public static TVarHandle byteArrayViewVarHandle(Class<?> viewArrayClass, java.nio.ByteOrder byteOrder) {
+        return TVarHandleSupport.byteArrayViewHandle(viewArrayClass, byteOrder);
     }
 
-    public static java.lang.invoke.VarHandle byteBufferViewVarHandle(Class<?> viewArrayClass, java.nio.ByteOrder byteOrder) {
-        return null;
+    public static TVarHandle byteBufferViewVarHandle(Class<?> viewArrayClass, java.nio.ByteOrder byteOrder) {
+        return TVarHandleSupport.byteBufferViewHandle(viewArrayClass, byteOrder);
     }
 
-    public static java.lang.invoke.VarHandle insertCoordinates(java.lang.invoke.VarHandle target, int pos, Object... values) {
-        return null;
+    public static TVarHandle filterValue(TVarHandle target, TMethodHandle filter, TMethodHandle filter2) {
+        return target;
     }
 
-    public static java.lang.invoke.VarHandle dropCoordinates(java.lang.invoke.VarHandle target, int pos, Class<?>... valueTypes) {
-        return null;
+    public static TVarHandle insertCoordinates(TVarHandle target, int pos, Object... values) {
+        return target;
     }
 
-    public static java.lang.invoke.VarHandle permuteCoordinates(java.lang.invoke.VarHandle target, java.util.List<Class<?>> newCoordinates,
+    public static TVarHandle dropCoordinates(TVarHandle target, int pos, Class<?>... valueTypes) {
+        return target;
+    }
+
+    public static TVarHandle permuteCoordinates(TVarHandle target, java.util.List<Class<?>> newCoordinates,
             int... reorder) {
-        return null;
+        return target;
+    }
+
+    public static Lookup privateLookupIn(Class<?> targetClass, Lookup lookup) {
+        return lookup;
     }
 
     public static final class Lookup {
@@ -160,18 +168,18 @@ public class TMethodHandles {
             return new TMethodHandle();
         }
 
-        public java.lang.invoke.VarHandle findVarHandle(Class<?> recv, String name, Class<?> type) throws NoSuchFieldException,
+        public TVarHandle findVarHandle(Class<?> recv, String name, Class<?> type) throws NoSuchFieldException,
                 IllegalAccessException {
-            return null;
+            return TVarHandleSupport.findFieldHandle(recv, name, type);
         }
 
-        public java.lang.invoke.VarHandle findStaticVarHandle(Class<?> decl, String name, Class<?> type) throws NoSuchFieldException,
+        public TVarHandle findStaticVarHandle(Class<?> decl, String name, Class<?> type) throws NoSuchFieldException,
                 IllegalAccessException {
-            return null;
+            return TVarHandleSupport.findFieldHandle(decl, name, type);
         }
 
-        public java.lang.invoke.VarHandle unreflectVarHandle(java.lang.reflect.Field f) throws IllegalAccessException {
-            return null;
+        public TVarHandle unreflectVarHandle(java.lang.reflect.Field f) throws IllegalAccessException {
+            return TVarHandleSupport.unreflectFieldHandle(f);
         }
 
         public TMethodHandle bind(Object receiver, String name, TMethodType type) throws NoSuchMethodException,
