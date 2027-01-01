@@ -15,7 +15,6 @@
  */
 package org.teavm.dependency;
 
-import com.carrotsearch.hppc.IntHashSet;
 import com.carrotsearch.hppc.IntSet;
 import com.carrotsearch.hppc.cursors.IntCursor;
 import java.util.ArrayDeque;
@@ -335,7 +334,7 @@ public abstract class DependencyAnalyzer implements DependencyInfo {
         } else {
             if (consumer.pendingTypes == null) {
                 pendingTransitions.add(consumer);
-                consumer.pendingTypes = new IntHashSet(50);
+                consumer.pendingTypes = new CompactIntHashSet();
             }
             consumer.pendingTypes.add(type.index);
         }
@@ -358,7 +357,7 @@ public abstract class DependencyAnalyzer implements DependencyInfo {
         } else {
             if (consumer.pendingTypes == null) {
                 pendingTransitions.add(consumer);
-                consumer.pendingTypes = new IntHashSet(Math.max(50, types.length));
+                consumer.pendingTypes = new CompactIntHashSet();
             }
             consumer.pendingTypes.ensureCapacity(types.length + consumer.pendingTypes.size());
             for (DependencyType type : types) {
