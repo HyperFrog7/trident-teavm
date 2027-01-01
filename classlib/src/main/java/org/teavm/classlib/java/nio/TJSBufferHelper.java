@@ -60,13 +60,36 @@ public final class TJSBufferHelper {
     }
 
     static ArrayBufferView getArrayBufferView(Buffer buffer) {
-        if (!(buffer instanceof TArrayBufferViewProvider)) {
-            throw new IllegalArgumentException("This buffer is not allocated in linear memory and does not "
-                    + "wrap native JS buffer");
+        if (buffer instanceof TArrayBufferViewProvider) {
+            var provider = (TArrayBufferViewProvider) buffer;
+            var view = provider.getArrayBufferView();
+            var elementSize = provider.elementSize();
+            var byteOffset = view.getByteOffset() + buffer.position() * elementSize;
+            var byteLength = buffer.remaining() * elementSize;
+            // @JSBuffer follows java.nio semantics: only [position, limit) is
+            // visible to the native call. Returning the provider's full-capacity
+            // view made bufferSubData upload stale tail bytes and overflow small
+            // transient/UBO allocations on real ANGLE drivers.
+            return new DataView(view.getBuffer(), byteOffset, byteLength);
         }
-        var provider = (TArrayBufferViewProvider) buffer;
-        var result = provider.getArrayBufferView();
-        return result;
+        // Wasm-GC heap buffers need a JS-owned copy for GL uploads.
+        // The Object bridge is required before TeaVM renames classlib types.
+        Object raw = buffer;
+        if (raw instanceof TByteBufferImpl) {
+            var impl = (TByteBufferImpl) raw;
+            var array = impl.array;
+            var offset = impl.arrayOffsetImpl() + impl.position();
+            var length = impl.remaining();
+            // Wasm-GC copies here; the JS target exposes a zero-copy view.
+            if (offset == 0 && length == array.length) {
+                return Int8Array.fromJavaArray(array);
+            }
+            var slice = new byte[length];
+            System.arraycopy(array, offset, slice, 0, length);
+            return Int8Array.fromJavaArray(slice);
+        }
+        throw new IllegalArgumentException("This buffer is not allocated in linear memory and does not "
+                + "wrap native JS buffer");
     }
 
     static Int8Array toInt8Array(ArrayBufferView view) {
