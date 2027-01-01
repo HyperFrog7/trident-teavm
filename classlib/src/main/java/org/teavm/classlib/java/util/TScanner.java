@@ -129,6 +129,10 @@ public class TScanner implements Iterator<String>, Closeable {
         return Double.parseDouble(nextToken());
     }
 
+    public float nextFloat() {
+        return Float.parseFloat(nextToken());
+    }
+
     public boolean nextBoolean() {
         return Boolean.parseBoolean(nextToken());
     }
