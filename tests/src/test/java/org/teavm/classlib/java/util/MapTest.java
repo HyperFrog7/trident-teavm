@@ -155,4 +155,16 @@ public class MapTest {
         assertEquals(Map.of("a", 10, "b", 20), hashMap);
         assertEquals(Map.of("a", 10, "b", 20), treeMap);
     }
+
+    @Test
+    public void emptyMapLookups() {
+        Map<String, Integer> map = Map.of();
+        assertEquals(0, map.size());
+        assertNull(map.get("missing"));
+        assertFalse(map.containsKey("missing"));
+        assertFalse(map.containsValue(1));
+        assertEquals(0, map.entrySet().size());
+        assertFalse(map.entrySet().iterator().hasNext());
+        assertFalse(map.entrySet().contains(Map.entry("a", 1)));
+    }
 }
