@@ -1,5 +1,7 @@
 package org.teavm.classlib.java.security;
 
+import org.teavm.classlib.java.lang.TThrowable;
+
 public class TInvalidAlgorithmParameterException extends TGeneralSecurityException {
     public TInvalidAlgorithmParameterException() {
         super();
@@ -9,11 +11,11 @@ public class TInvalidAlgorithmParameterException extends TGeneralSecurityExcepti
         super(message);
     }
 
-    public TInvalidAlgorithmParameterException(String message, Throwable cause) {
+    public TInvalidAlgorithmParameterException(String message, TThrowable cause) {
         super(message, cause);
     }
 
-    public TInvalidAlgorithmParameterException(Throwable cause) {
+    public TInvalidAlgorithmParameterException(TThrowable cause) {
         super(cause);
     }
 }
