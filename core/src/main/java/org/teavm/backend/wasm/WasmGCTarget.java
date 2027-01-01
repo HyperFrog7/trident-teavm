@@ -69,6 +69,8 @@ import org.teavm.backend.wasm.transformation.gc.BaseClassesTransformation;
 import org.teavm.backend.wasm.transformation.gc.ClassLoaderResourceTransformation;
 import org.teavm.backend.wasm.transformation.gc.EntryPointTransformation;
 import org.teavm.backend.wasm.transformation.gc.ReferenceQueueTransformation;
+import org.teavm.backend.wasm.transformation.gc.WasmGCBranchTypeRepair;
+import org.teavm.backend.wasm.transformation.gc.WasmGCInitFunctionSplitter;
 import org.teavm.common.JsonUtil;
 import org.teavm.dependency.DependencyAnalyzer;
 import org.teavm.dependency.DependencyInfo;
@@ -507,12 +509,13 @@ public class WasmGCTarget implements TeaVMTarget, TeaVMWasmGCHost {
         }
         var binaryRenderer = new WasmBinaryRenderer(binaryWriter, WasmBinaryVersion.V_0x1, obfuscated,
                 null, null, debugLines, null, WasmBinaryStatsCollector.EMPTY);
+        WasmGCBranchTypeRepair.apply(module);
+        WasmGCInitFunctionSplitter.apply(module);
         optimizeIndexes(module);
         module.prepareForRendering();
         binaryRenderer.render(module, customSections(debugInfoBuilder, module));
-        var data = binaryWriter.getData();
         try (var output = buildTarget.createResource(outputName)) {
-            output.write(data);
+            ActiveDataOffsetEncodingRepair.repair(binaryWriter.getData(), output);
         }
         if (debugLocation == WasmDebugInfoLocation.EXTERNAL && debugInfo) {
             var debugInfoData = ExternalDebugFile.write(debugInfoBuilder.build());
