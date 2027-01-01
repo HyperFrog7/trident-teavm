@@ -779,6 +779,28 @@ public class ByteBufferTest {
     }
 
     @Test
+    public void putsBufferWithSourceAndDestinationOffsets() {
+        var source = ByteBuffer.wrap(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 });
+        source.position(2);
+        var destination = ByteBuffer.allocate(12);
+        destination.position(5);
+        var result = destination.put(1, source, 3, 4);
+        assertThat(result, is(sameInstance(destination)));
+        assertArrayEquals(new byte[] { 0, 4, 5, 6, 7, 0, 0, 0, 0, 0, 0, 0 }, destination.array());
+        assertEquals(5, destination.position());
+        assertEquals(2, source.position());
+    }
+
+    @Test
+    public void absoluteGetLongKeepsPosition() {
+        byte[] array = { 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x30, 0x31 };
+        var buffer = ByteBuffer.wrap(array);
+        buffer.position(3);
+        assertEquals(0x2324252627282930L, buffer.getLong(0));
+        assertEquals(3, buffer.position());
+    }
+
+    @Test
     @OnlyPlatform(TestPlatform.C)
     public void gcTest() {
         var buffers = new ByteBuffer[50];

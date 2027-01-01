@@ -120,7 +120,13 @@ class TByteBufferImpl extends TByteBuffer {
     @Override
     void putImpl(int index, TByteBuffer src, int offset, int length) {
         if (src.hasArray()) {
-            System.arraycopy(src.array(), src.position(), array, start + offset, length);
+            // wasm-gc mesh-corruption fix: this is put(index, src, offset, length) where index is the
+            // DEST logical position and offset is the SOURCE logical position (cf. the else branch:
+            // put(index+i, src.get(offset+i))). The old code read from src.position() (wrong: ignores
+            // arrayOffset and uses position, not offset) and wrote to start+offset (wrong: offset is the
+            // SOURCE index). That scrambled every MemoryUtil.memCopy staging append after the first per
+            // frame -> garbage vertex/index bytes -> black spikes + stale-geometry break desync.
+            System.arraycopy(src.array(), src.arrayOffset() + offset, array, start + index, length);
         } else {
             for (var i = 0; i < length; i++) {
                 put(index + i, src.get(offset + i));
@@ -503,7 +509,12 @@ class TByteBufferImpl extends TByteBuffer {
         long f = array[start + index + 5] & 0xFF;
         long g = array[start + index + 6] & 0xFF;
         long h = array[start + index + 7] & 0xFF;
-        position += 8;
+        // wasm-gc root fix: STOCK TeaVM 0.13 bug -- the ABSOLUTE getLong(int index) must
+        // NOT advance the buffer position (getInt(int)/getShort(int)/getChar(int) correctly do not; only the
+        // RELATIVE getLong() advances). The stray `position += 8;` here made PngInfo.validateHeader's
+        // getLong(0) skip the 8-byte PNG signature, so NativeImage's stbi read started at the IHDR chunk ->
+        // "not a PNG file" -> every font bitmap + mojangstudios.png failed the resource reload. JS uses
+        // TByteBufferJsImpl (DataView getBigInt64, no advance) so this impl is wasm-gc-only -> JS byte-identical.
         if (order == TByteOrder.BIG_ENDIAN) {
             return (a << 56) | (b << 48) | (c << 40) | (d << 32) | (e << 24) | (f << 16) | (g << 8) | h;
         } else {
