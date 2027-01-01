@@ -84,3 +84,7 @@ teavmPublish {
     artifactId = "teavm-classlib"
 }
 
+
+tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+    classpath += files(layout.projectDirectory.dir("src/main/resources"))
+}
