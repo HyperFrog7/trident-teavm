@@ -405,6 +405,7 @@ public class Fiber {
 
     private void start() {
         Fiber former = current;
+        Thread formerThread = Thread.currentThread();
         current = this;
         while (true) {
             runner.run();
@@ -415,6 +416,7 @@ public class Fiber {
             state = STATE_RESUMING;
         }
         current = former;
+        setCurrentThread(formerThread);
         if (!isSuspending() && !daemon && --userThreadCount == 0) {
             EventQueue.stop();
         }
