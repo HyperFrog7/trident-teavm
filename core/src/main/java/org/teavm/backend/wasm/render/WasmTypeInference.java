@@ -334,7 +334,8 @@ public class WasmTypeInference implements WasmExpressionVisitor {
 
     @Override
     public void visit(WasmTry expression) {
-        result = List.of(expression.getType());
+        // A void try has a null result type; List.of(null) throws.
+        setSingleType(expression.getType());
     }
 
     @Override
