@@ -67,4 +67,27 @@ class SuperClassFilter implements DependencyTypeFilter {
         }
         return value;
     }
+
+    @Override
+    public int[] tryExtract(BitSet types) {
+        if (knownTypes == null || knownTypes.equals(cache)) {
+            return null;
+        }
+        BitSet selected = (BitSet) types.clone();
+        selected.andNot(knownTypes);
+        if (!selected.isEmpty()) {
+            return null;
+        }
+        selected.or(types);
+        selected.and(cache);
+        if (selected.equals(types)) {
+            return null; // No reduction: keep the original single scan.
+        }
+        int[] result = new int[selected.cardinality()];
+        int pos = 0;
+        for (int index = selected.nextSetBit(0); index >= 0; index = selected.nextSetBit(index + 1)) {
+            result[pos++] = index;
+        }
+        return result;
+    }
 }

@@ -51,6 +51,10 @@ class SuperArrayFilter implements DependencyTypeFilter {
 
     @Override
     public int[] tryExtract(BitSet types) {
+        // The subject mask contains array IDs, while SuperClassFilter extracts item IDs.
+        if (itemTypeFilter instanceof SuperClassFilter) {
+            return null;
+        }
         int[] result = itemTypeFilter.tryExtract(types);
         if (result == null) {
             return null;
