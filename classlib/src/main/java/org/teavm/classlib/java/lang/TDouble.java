@@ -354,4 +354,8 @@ public class TDouble extends TNumber implements TComparable<TDouble> {
 
         return new String(buffer, 0, sz);
     }
+
+    public static double sum(double a, double b) {
+        return a + b;
+    }
 }

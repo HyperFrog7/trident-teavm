@@ -571,4 +571,24 @@ public final class TFiles {
     public static Stream<String> lines(TPath path) throws IOException {
         return lines(path, StandardCharsets.UTF_8);
     }
+
+    public static org.teavm.classlib.java.nio.channels.TSeekableByteChannel newByteChannel(TPath path,
+            java.util.Set<? extends TOpenOption> options, TFileAttribute<?>... attrs) throws IOException {
+        return path.getFileSystem().provider().newByteChannel(path, options, attrs);
+    }
+
+    public static java.util.Map<String, Object> readAttributes(TPath path, String attributes, TLinkOption... options)
+            throws IOException {
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        var basic = readAttributes(path, TBasicFileAttributes.class, options);
+        result.put("size", basic.size());
+        result.put("lastModifiedTime", basic.lastModifiedTime());
+        result.put("isDirectory", basic.isDirectory());
+        result.put("isRegularFile", basic.isRegularFile());
+        return result;
+    }
+
+    public static TPath setLastModifiedTime(TPath path, TFileTime time) throws IOException {
+        return path;
+    }
 }

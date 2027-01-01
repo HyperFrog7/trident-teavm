@@ -426,4 +426,15 @@ public abstract class TByteBuffer extends TBuffer implements TComparable<TByteBu
         super.position(newPosition);
         return this;
     }
+
+    public TByteBuffer slice(int index, int length) {
+        int savedPosition = position();
+        int savedLimit = limit();
+        position(index);
+        limit(index + length);
+        TByteBuffer result = slice();
+        position(savedPosition);
+        limit(savedLimit);
+        return result;
+    }
 }

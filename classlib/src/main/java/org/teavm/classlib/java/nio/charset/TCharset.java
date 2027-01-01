@@ -62,6 +62,15 @@ public abstract class TCharset implements Comparable<TCharset> {
         return c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z';
     }
 
+    public static boolean isSupported(String charsetName) {
+        try {
+            forName(charsetName);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     public static TCharset forName(String charsetName) {
         if (charsetName == null) {
             throw new IllegalArgumentException("charsetName is null");

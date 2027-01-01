@@ -28,10 +28,12 @@ import org.teavm.classlib.java.nio.charset.TCharset;
 import org.teavm.classlib.java.nio.charset.impl.TUTF8Charset;
 import org.teavm.classlib.java.util.TArrays;
 import org.teavm.classlib.java.util.TComparator;
+import org.teavm.classlib.java.util.TLinkedList;
 import org.teavm.classlib.java.util.TFormatter;
 import org.teavm.classlib.java.util.TLocale;
 import org.teavm.classlib.java.util.regex.TPattern;
 import org.teavm.classlib.java.util.stream.TIntStream;
+import org.teavm.classlib.java.util.stream.TStream;
 import org.teavm.classlib.java.util.stream.intimpl.TStringCharsStream;
 import org.teavm.classlib.java.util.stream.intimpl.TStringCodePointsStream;
 import org.teavm.dependency.PluggableDependency;
@@ -1106,5 +1108,25 @@ public class TString extends TObject implements TSerializable, TComparable<TStri
             }
         }
         return new TString(result, 0, outIndex);
+    }
+
+    public TStream<TString> lines() {
+        TLinkedList<TString> list = new TLinkedList<>();
+        int start = 0;
+        int len = length();
+        for (int i = 0; i < len; i++) {
+            char c = charAt(i);
+            if (c == '\r' || c == '\n') {
+                list.add(substring(start, i));
+                if (c == '\r' && i + 1 < len && charAt(i + 1) == '\n') {
+                    i++;
+                }
+                start = i + 1;
+            }
+        }
+        if (start < len) {
+            list.add(substring(start, len));
+        }
+        return list.stream();
     }
 }

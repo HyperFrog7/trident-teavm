@@ -1035,6 +1035,14 @@ public final class TClass<T> extends TObject implements TAnnotatedElement, TType
         return getClassLoader().getResourceAsStream(name);
     }
 
+    public java.net.URL getResource(String name) {
+        return null;
+    }
+
+    public Object[] getSigners() {
+        return null;
+    }
+
     public TPackage getPackage() {
         String name = (String) (Object) getName();
         name = name.substring(0, name.lastIndexOf('.') + 1);

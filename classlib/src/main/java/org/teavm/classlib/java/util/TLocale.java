@@ -141,6 +141,14 @@ public final class TLocale implements TCloneable, TSerializable {
         return Arrays.copyOf(availableLocales, availableLocales.length);
     }
 
+    public String getISO3Country() {
+        return getCountry();
+    }
+
+    public String getISO3Language() {
+        return getLanguage();
+    }
+
     public String getCountry() {
         return countryCode;
     }

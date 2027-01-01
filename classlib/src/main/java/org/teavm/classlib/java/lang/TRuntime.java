@@ -94,6 +94,41 @@ public class TRuntime {
         return Navigator.hardwareConcurrency();
     }
 
+    public long maxMemory() {
+        return 512L * 1024L * 1024L;
+    }
+
+    public void addShutdownHook(Thread hook) {
+    }
+
+    public boolean removeShutdownHook(Thread hook) {
+        return false;
+    }
+
+    public Process exec(String command) throws java.io.IOException {
+        throw new java.io.IOException("Process execution is not supported in the browser");
+    }
+
+    public Process exec(String[] cmdarray, String[] envp) throws java.io.IOException {
+        throw new java.io.IOException("Process execution is not supported in the browser");
+    }
+
+    public Process exec(String[] cmdarray) throws java.io.IOException {
+        return exec(cmdarray, null);
+    }
+
+    public Process exec(String command, String[] envp) throws java.io.IOException {
+        return exec(command);
+    }
+
+    public Process exec(String[] cmdarray, String[] envp, java.io.File dir) throws java.io.IOException {
+        return exec(cmdarray, envp);
+    }
+
+    public Process exec(String command, String[] envp, java.io.File dir) throws java.io.IOException {
+        return exec(command);
+    }
+
     public static Version version() {
         if (version == null) {
             version = new Version();

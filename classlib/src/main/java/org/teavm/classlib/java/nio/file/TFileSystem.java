@@ -33,4 +33,10 @@ public abstract class TFileSystem implements Closeable {
     public abstract Set<String> supportedFileAttributeViews();
 
     public abstract TFileSystemProvider provider();
+
+    public TPathMatcher getPathMatcher(String syntaxAndPattern) {
+        final String pattern = syntaxAndPattern.contains(":")
+                ? syntaxAndPattern.substring(syntaxAndPattern.indexOf(':') + 1) : syntaxAndPattern;
+        return path -> path != null && path.toString().matches(pattern);
+    }
 }

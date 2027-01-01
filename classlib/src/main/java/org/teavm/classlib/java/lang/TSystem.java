@@ -16,7 +16,9 @@
 package org.teavm.classlib.java.lang;
 
 import java.lang.reflect.Array;
+import java.util.Collections;
 import java.util.Enumeration;
+import java.util.Map;
 import java.util.Properties;
 import org.teavm.backend.c.intrinsic.RuntimeInclude;
 import org.teavm.backend.c.runtime.Memory;
@@ -310,5 +312,23 @@ public final class TSystem extends TObject {
     
     public static String getenv(String name) {
         return null;
+    }
+
+    public static Map<String, String> getenv() {
+        return Collections.emptyMap();
+    }
+
+    public static void exit(int status) {
+        Runtime.getRuntime().exit(status);
+    }
+
+    public static void load(String filename) {
+    }
+
+    public static void loadLibrary(String libname) {
+    }
+
+    public static String mapLibraryName(String libname) {
+        return "lib" + libname + ".so";
     }
 }

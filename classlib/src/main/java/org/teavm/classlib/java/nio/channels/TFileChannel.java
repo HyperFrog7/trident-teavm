@@ -21,6 +21,14 @@ public class TFileChannel implements TSeekableByteChannel, TReadableByteChannel,
     public TFileChannel() {
     }
 
+    public static TFileChannel open(java.nio.file.Path path, java.nio.file.OpenOption... options) throws IOException {
+        return new TFileChannel();
+    }
+
+    public TFileLock tryLock() throws IOException {
+        return new TFileLock(this, 0L, Long.MAX_VALUE);
+    }
+
     @Override
     public long size() throws IOException {
         return 0L;

@@ -281,8 +281,25 @@ public class TThread extends TObject implements TRunnable {
         return new TStackTraceElement[0];
     }
 
+    private TClassLoader contextClassLoader;
+    private ThreadGroup group;
+
     public TClassLoader getContextClassLoader() {
-        return TClassLoader.getSystemClassLoader();
+        return contextClassLoader != null ? contextClassLoader : TClassLoader.getSystemClassLoader();
+    }
+
+    public void setContextClassLoader(TClassLoader loader) {
+        this.contextClassLoader = loader;
+    }
+
+    public ThreadGroup getThreadGroup() {
+        if (group == null) {
+            group = new ThreadGroup("main");
+        }
+        return group;
+    }
+
+    public static void onSpinWait() {
     }
     
     public UncaughtExceptionHandler getUncaughtExceptionHandler() {

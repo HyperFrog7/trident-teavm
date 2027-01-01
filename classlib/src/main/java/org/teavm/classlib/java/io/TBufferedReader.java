@@ -87,6 +87,11 @@ public class TBufferedReader extends TReader {
         return charsRead;
     }
 
+    @Override
+    public long transferTo(java.io.Writer out) throws IOException {
+        return super.transferTo(out);
+    }
+
     public String readLine() throws IOException {
         requireOpened();
         if (eof && index >= count) {

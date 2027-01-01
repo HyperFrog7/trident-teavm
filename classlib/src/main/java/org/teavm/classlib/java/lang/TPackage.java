@@ -32,6 +32,22 @@ public class TPackage implements AnnotatedElement {
         return name;
     }
 
+    public String getSpecificationTitle() {
+        return null;
+    }
+
+    public String getImplementationTitle() {
+        return null;
+    }
+
+    public String getSpecificationVersion() {
+        return null;
+    }
+
+    public String getImplementationVersion() {
+        return null;
+    }
+
     public static TPackage getPackage(String name) {
         TPackage pkg = packages.get(name);
         if (pkg == null) {

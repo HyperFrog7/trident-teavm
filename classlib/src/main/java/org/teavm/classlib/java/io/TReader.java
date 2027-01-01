@@ -68,6 +68,27 @@ public abstract class TReader implements TCloseable, TReadable {
         return bytesRead;
     }
 
+    public long transferTo(java.io.Writer out) throws IOException {
+        long transferred = 0;
+        char[] buffer = new char[8192];
+        int n;
+        while ((n = read(buffer, 0, buffer.length)) >= 0) {
+            out.write(buffer, 0, n);
+            transferred += n;
+        }
+        return transferred;
+    }
+
+    public String readAllAsString() throws IOException {
+        StringBuilder sb = new StringBuilder();
+        char[] buffer = new char[4096];
+        int n;
+        while ((n = read(buffer, 0, buffer.length)) >= 0) {
+            sb.append(buffer, 0, n);
+        }
+        return sb.toString();
+    }
+
     public long skip(long n) throws IOException {
         char[] buffer = new char[1024];
         long skipped = 0;

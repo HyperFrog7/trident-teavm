@@ -69,6 +69,14 @@ public abstract class TClassLoader extends TObject {
         return getSystemClassLoader().getResourceAsStream(name);
     }
 
+    public java.net.URL getResource(String name) {
+        return null;
+    }
+
+    public static java.net.URL getSystemResource(String name) {
+        return null;
+    }
+
     public TClass<?> loadClass(TString name) throws TClassNotFoundException {
         try {
             return TClass.forName(name);

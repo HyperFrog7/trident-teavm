@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
 import org.teavm.classlib.java.net.TURI;
+import org.teavm.classlib.java.nio.channels.TSeekableByteChannel;
 import org.teavm.classlib.java.nio.file.TAccessMode;
 import org.teavm.classlib.java.nio.file.TCopyOption;
 import org.teavm.classlib.java.nio.file.TDirectoryStream;
@@ -66,6 +67,11 @@ public abstract class TFileSystemProvider {
             TDirectoryStream.Filter<? super TPath> filter) throws IOException;
 
     public abstract void createDirectory(TPath dir, TFileAttribute<?>... attrs) throws IOException;
+
+    public TSeekableByteChannel newByteChannel(TPath path, java.util.Set<? extends TOpenOption> options,
+            TFileAttribute<?>... attrs) throws IOException {
+        throw new UnsupportedOperationException();
+    }
 
     public abstract void delete(TPath path) throws IOException;
 

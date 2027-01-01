@@ -62,7 +62,7 @@ public final class TManagementFactory {
         return Collections.emptyList();
     }
 
-    public static Object getPlatformMBeanServer() {
-        return new Object();
+    public static javax.management.MBeanServer getPlatformMBeanServer() {
+        return null;
     }
 }

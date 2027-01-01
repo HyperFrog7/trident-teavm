@@ -467,4 +467,12 @@ public class TInteger extends TNumber implements TComparable<TInteger> {
     public static int max(int a, int b) {
         return TMath.max(a, b);
     }
+
+    public static int sum(int a, int b) {
+        return a + b;
+    }
+
+    public static long toUnsignedLong(int x) {
+        return ((long) x) & 0xffffffffL;
+    }
 }

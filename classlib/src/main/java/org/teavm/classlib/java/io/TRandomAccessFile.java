@@ -15,6 +15,8 @@
  */
 package org.teavm.classlib.java.io;
 
+import org.teavm.classlib.java.nio.channels.TFileChannel;
+
 import java.io.Closeable;
 import java.io.DataInput;
 import java.io.DataOutput;
@@ -64,6 +66,10 @@ public class TRandomAccessFile implements DataInput, DataOutput, Closeable {
             throw new FileNotFoundException();
         }
         buff = new byte[16];
+    }
+
+    public TFileChannel getChannel() {
+        return new TFileChannel();
     }
 
     @Override
