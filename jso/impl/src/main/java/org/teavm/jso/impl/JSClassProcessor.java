@@ -708,8 +708,18 @@ class JSClassProcessor {
         cast.setValue(unwrapJavaToJs(cast, cast.getValue()));
 
         ClassReader targetClass = classSource.get(targetClassName);
+        // wasm-gc fix: a strict checkcast to a JSObject class that is not annotated
+        // with @JSClass (for example an abstract typed-accessor bag, so not
+        // isTransparent) emits an instanceof against classRef(simpleName). Under
+        // wasm-gc that resolves through teavmJso.global(simpleName), a browser
+        // global that does not exist. The JS backend erases these casts because
+        // there is no per-class JS constructor to test against. Erase the cast
+        // under wasm-gc when the target has no @JSClass annotation; real DOM and
+        // @JSClass types keep the strict instanceof.
+        boolean wasmGcSyntheticJsClass = wasmGC && targetClass != null
+                && targetClass.getAnnotations().get(JSClass.class.getName()) == null;
         if (targetClass.getAnnotations().get(JSFunctor.class.getName()) == null) {
-            if (!strict || isTransparent(targetClassName)) {
+            if (!strict || isTransparent(targetClassName) || wasmGcSyntheticJsClass) {
                 var assign = new AssignInstruction();
                 assign.setLocation(location.getSourceLocation());
                 assign.setAssignee(cast.getValue());
@@ -1026,12 +1036,10 @@ class JSClassProcessor {
                 return false;
             }
             if (wasmGC) {
-                var optionalValue = byRef.getValue("optional");
-                if (optionalValue == null || !optionalValue.getBoolean()) {
-                    diagnostics.error(callLocation, "Method {{m0}} is marked with "
-                            + "@JSByRef, which is not supported in Wasm GC", method.getReference());
-                    return false;
-                }
+                // wasm-gc: true by-ref return is impossible (Java arrays are wasm structs, not
+                // linear memory) -> marshal @JSByRef returns as a COPY (returnByRef stays false),
+                // same as @JSByRef(optional=true). Do NOT error. NOTE: this drops write-through, so a
+                // caller relying on a returned live view must copy explicitly. JS backend unchanged.
             } else {
                 returnByRef = true;
             }
@@ -1174,12 +1182,13 @@ class JSClassProcessor {
                             + "which has incompatible type", method.getReference());
                     return false;
                 } else if (wasmGC) {
-                    var optionalValue = byRef.getValue("optional");
-                    if (optionalValue == null || !optionalValue.getBoolean()) {
-                        diagnostics.error(callLocation, "Parameter " + (i + 1) + " of method {{m0}} is marked with "
-                                + "@JSByRef, which is not supported in Wasm GC", method.getReference());
-                        return false;
-                    }
+                    // wasm-gc: true by-ref array parameters are impossible because Java
+                    // arrays are wasm structs, not linear memory. Marshal @JSByRef
+                    // array parameters as a copy (byRefParams[i] stays false),
+                    // matching @JSByRef(optional=true). Write-through into the Java
+                    // array is lost, so callers that read data back through the
+                    // parameter view must copy explicitly. The JS backend is
+                    // unchanged.
                 } else {
                     byRefParams[i] = true;
                 }
