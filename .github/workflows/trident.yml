@@ -1,0 +1,56 @@
+name: Trident build
+
+on:
+  push:
+    branches: [trident]
+    tags: ['teavm-*']
+  pull_request:
+    branches: [trident]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Unit tests and jars
+        run: |
+          ./gradlew :core:test :tests:compileTestJava :core:jar :jso:impl:jar :classlib:jar \
+            --no-daemon --console=plain
+      - name: Stage release jars
+        run: |
+          mkdir -p dist-jars
+          VERSION=$(grep '^teavm.project.version=' gradle.properties | cut -d= -f2)
+          cp "core/build/libs/core-${VERSION}.jar" "dist-jars/teavm-core-${VERSION}.jar"
+          cp "jso/impl/build/libs/impl-${VERSION}.jar" "dist-jars/teavm-jso-impl-${VERSION}.jar"
+          cp "classlib/build/libs/classlib-${VERSION}-original.jar" "dist-jars/teavm-classlib-${VERSION}.jar"
+          mkdir -p dist-jars/fiber
+          (cd dist-jars/fiber && unzip -q "../teavm-core-${VERSION}.jar" 'org/teavm/runtime/Fiber*.class')
+          (cd dist-jars/fiber && jar cf "../teavm-fiber-override-${VERSION}.jar" org)
+          rm -rf dist-jars/fiber
+          mkdir -p dist-jars/classlib-override
+          (cd dist-jars/classlib-override && unzip -q "../teavm-classlib-${VERSION}.jar" \
+            'org/teavm/classlib/java/nio/TJSBufferHelper*.class' \
+            'org/teavm/classlib/java/nio/TByteBufferImpl*.class' \
+            'org/teavm/classlib/java/util/stream/impl/TSimpleStreamImpl*.class' \
+            'org/teavm/classlib/java/util/TTemplateCollections*.class' \
+            'org/teavm/classlib/java/util/zip/TZipFile*.class' \
+            'org/teavm/classlib/java/net/TURI*.class')
+          (cd dist-jars/classlib-override && jar cf "../teavm-classlib-override-${VERSION}.jar" org)
+          rm -rf dist-jars/classlib-override
+          ls -lh dist-jars
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trident-teavm-jars
+          path: dist-jars/*.jar
+          if-no-files-found: error
+      - name: Release jars
+        if: startsWith(github.ref, 'refs/tags/teavm-')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-jars/*.jar

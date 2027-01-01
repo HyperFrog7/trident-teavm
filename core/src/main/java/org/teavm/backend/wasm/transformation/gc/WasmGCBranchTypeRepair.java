@@ -73,10 +73,10 @@ public final class WasmGCBranchTypeRepair extends WasmDefaultExpressionVisitor {
         // break (getResult()==null), e.g. [local.get 7, br $label_67]. The break value(s) are
         // then the preceding sibling expression(s), not the break's result field.
         //
-        // (wasm-gc-only): a bare break can target a MULTI-VALUE block. The coroutine/async
+        // A bare break can target a multi-value block. The coroutine/async
         // transform spills N live locals as N sibling value-pushes immediately before a bare break to an
         // N-result block (the block's result types are the live-local types in order). If one of those
-        // live locals was widened to java.lang.Object (blocker-#6 merge/#7 coarsening), the corresponding
+        // live locals was widened to java.lang.Object by a merge or category coarsening, the corresponding
         // sibling pushes an Object where the block's result type is a specific struct (e.g. a 4-result
         // coroutine block whose result[3] is java.lang.Throwable, restored from an Object local -> V8
         // `type error in branch[3] (expected ref null Throwable, got ref null Object)`). Stock repair
@@ -118,8 +118,8 @@ public final class WasmGCBranchTypeRepair extends WasmDefaultExpressionVisitor {
             // element) to the RECEIVER slot (SpawnerBlockEntity) -> inserted a ref.cast that ALWAYS
             // traps. FIX: the walk STOPS at the first sibling whose subtree contains a WasmPop and
             // repairs ONLY the suffix collected so far -- those are anchored at the break itself,
-            // after the last consumer, so their last-k alignment is exact. The genuine blocker-#14
-            // spill sites (plain local.get pushes before a bare br) contain no pops -> still get the
+            // after the last consumer, so their last-k alignment is exact. The genuine spill
+            // sites (plain local.get pushes before a bare br) contain no pops -> still get the
             // full repair. Values below the stop point were pushed with their own generation-time
             // casts and validate as-is.
             var slotIndex = new int[n];
