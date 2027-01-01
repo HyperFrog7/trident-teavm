@@ -34,6 +34,7 @@ public class TZipFile implements TZipConstants, TCloseable {
     private final String fileName;
     private File fileToDeleteOnClose;
     private RandomAccessFile mRaf;
+    private long centralDirectoryOffset;
     private final LittleEndianReader ler = new LittleEndianReader();
 
     private final LinkedHashMap<String, TZipEntry> mEntries = new LinkedHashMap<>();
@@ -130,15 +131,37 @@ public class TZipFile implements TZipConstants, TCloseable {
          * Create a TZipInputStream at the right part of the file.
          */
         RandomAccessFile raf = mRaf;
-        // We don't know the entry data's start position. All we have is the
-        // position of the entry's local header. At position 28 we find the
-        // length of the extra data. In some cases this length differs from
-        // the one coming in the central header.
-        RAFStream rafstrm = new RAFStream(raf, entry.mLocalHeaderRelOffset + 28);
-        int localExtraLenOrWhatever = ler.readShortLE(rafstrm);
-        // Skip the name and this "extra" data or whatever it is:
-        rafstrm.skip(entry.nameLen + localExtraLenOrWhatever);
-        rafstrm.mLength = rafstrm.mOffset + entry.compressedSize;
+        // Local and central filename/extra lengths need not agree. Only the
+        // local header describes the bytes preceding this entry's payload.
+        long headerOffset = entry.mLocalHeaderRelOffset;
+        long fileLength = raf.length();
+        if (headerOffset < 0 || headerOffset > fileLength - LOCHDR
+                || headerOffset > centralDirectoryOffset - LOCHDR) {
+            throw new TZipException("Invalid ZIP local header offset");
+        }
+        RAFStream header = new RAFStream(raf, headerOffset);
+        if (ler.readIntLE(header) != LOCSIG) {
+            throw new TZipException("Invalid ZIP local header signature");
+        }
+        header.skip(2); // version needed
+        int flags = ler.readShortLE(header);
+        int method = ler.readShortLE(header);
+        if ((flags & 1) != 0 || method != entry.compressionMethod
+                || (method != java.util.zip.ZipEntry.STORED
+                    && method != java.util.zip.ZipEntry.DEFLATED)) {
+            throw new TZipException("Unsupported or inconsistent ZIP local header");
+        }
+        header.skip(16); // time/date, CRC, compressed and uncompressed sizes
+        int localNameLength = ler.readShortLE(header);
+        int localExtraLength = ler.readShortLE(header);
+        long dataOffset = headerOffset + LOCHDR + localNameLength + localExtraLength;
+        long dataLimit = Math.min(fileLength, centralDirectoryOffset);
+        if (dataOffset > dataLimit || entry.compressedSize < 0
+                || entry.compressedSize > dataLimit - dataOffset) {
+            throw new TZipException("ZIP entry payload extends beyond local data");
+        }
+        RAFStream rafstrm = new RAFStream(raf, dataOffset);
+        rafstrm.mLength = dataOffset + entry.compressedSize;
         if (entry.compressionMethod == java.util.zip.ZipEntry.DEFLATED) {
             int bufSize = Math.max(1024, (int) Math.min(entry.getSize(), 65535L));
             return new ZipInflaterInputStream(rafstrm, new TInflater(true), bufSize, entry);
@@ -246,6 +269,7 @@ public class TZipFile implements TZipConstants, TCloseable {
         }
         
         // If CDE is found then go and read all the entries
+        centralDirectoryOffset = scanOffset;
         rafs = new RAFStream(mRaf, scanOffset);
         bin = new BufferedInputStream(rafs, 4096);
         for (int i = 0; i < numEntries; i++) {

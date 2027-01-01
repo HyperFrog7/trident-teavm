@@ -486,10 +486,21 @@ public final class TURI implements TComparable<TURI>, TSerializable {
                 if (next == -1) {
                     break;
                 }
-                if (host.charAt(index) == '-' || host.charAt(next - 1) == '-') {
+                if (next == index || host.charAt(index) == '-' || host.charAt(next - 1) == '-') {
                     return false;
                 }
                 index = next + 1;
+            }
+            if (index == host.length()) {
+                if (host.length() == 0) {
+                    return false;
+                }
+                int labelStart = host.lastIndexOf('.', host.length() - 2) + 1;
+                if (labelStart == 0) {
+                    return true;
+                }
+                char ch = host.charAt(labelStart);
+                return ch < '0' || ch > '9';
             }
             if (host.charAt(index) == '-' || host.charAt(host.length() - 1) == '-') {
                 return false;
