@@ -442,6 +442,46 @@ public class StreamTest {
     }
 
     @Test
+    public void toListGrowsPastEstimatedSize() {
+        var values = new Integer[200];
+        for (var i = 0; i < values.length; ++i) {
+            values[i] = i;
+        }
+        var spliterator = new Spliterator<Integer>() {
+            private int index;
+
+            @Override
+            public boolean tryAdvance(java.util.function.Consumer<? super Integer> action) {
+                if (index >= values.length) {
+                    return false;
+                }
+                action.accept(values[index++]);
+                return true;
+            }
+
+            @Override
+            public Spliterator<Integer> trySplit() {
+                return null;
+            }
+
+            @Override
+            public long estimateSize() {
+                return 1;
+            }
+
+            @Override
+            public int characteristics() {
+                return ORDERED;
+            }
+        };
+        var list = java.util.stream.StreamSupport.stream(spliterator, false).toList();
+        assertEquals(values.length, list.size());
+        for (var i = 0; i < values.length; ++i) {
+            assertEquals(values[i], list.get(i));
+        }
+    }
+
+    @Test
     public void toList() {
         List<Integer> list = Stream.of(1, 2, 3, 4, 5).filter(i -> i % 2 == 0).toList();
         assertEquals(Arrays.asList(2, 4), list);

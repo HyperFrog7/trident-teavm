@@ -39,6 +39,17 @@ import org.teavm.classlib.java.util.stream.TIntStream;
 import org.teavm.classlib.java.util.stream.TLongStream;
 import org.teavm.classlib.java.util.stream.TStream;
 
+// wasm-gc: patched copy of the stock TeaVM 0.13.1 TSimpleStreamImpl.
+// toArray(generator) pre-sized its result array to estimateSize() and let ArrayFillingConsumer
+// write array[index++] with NO bounds check. estimateSize() is only an ESTIMATE (e.g. a fastutil
+// LongOpenHashSet spliterator can under-report), so when the stream yields MORE elements than the
+// estimate the fill overflowed -> ArrayIndexOutOfBoundsException. Hit by
+// net.minecraft.server.network.PlayerChunkSender.collectChunksToSend
+// (pendingChunks.longStream().mapToObj(...).filter(...).sorted(...).toList()) on the first server
+// tick after the player joins -> integrated server crash before any chunk renders. FIX (JDK-correct,
+// defensive): ArrayFillingConsumer grows its array on overflow and toArray reads the (possibly
+// regrown) reference back from the consumer. Deployed via classlib-override.jar on the wasm-gc
+// PROGRAM classpath ONLY -> the JS build never sees it -> JS byte-identical.
 public abstract class TSimpleStreamImpl<T> implements TStream<T> {
     @Override
     public TStream<T> filter(Predicate<? super T> predicate) {
@@ -169,6 +180,9 @@ public abstract class TSimpleStreamImpl<T> implements TStream<T> {
             while (next(consumer)) {
                 // go on
             }
+            // TeaVM #23: ArrayFillingConsumer may have regrown its array when the stream yielded
+            // more elements than estimateSize() predicted; pick up the current reference.
+            array = consumer.array;
             if (consumer.index < array.length) {
                 array = Arrays.copyOf(array, consumer.index);
             }
@@ -346,6 +360,14 @@ public abstract class TSimpleStreamImpl<T> implements TStream<T> {
         @Override
         @SuppressWarnings("unchecked")
         public boolean test(T t) {
+            // TeaVM #23: estimateSize() is only an estimate; grow instead of overflowing.
+            if (index >= array.length) {
+                int newLen = array.length + (array.length >> 1) + 1;
+                if (newLen <= index) {
+                    newLen = index + 1;
+                }
+                array = Arrays.copyOf(array, newLen);
+            }
             array[index++] = (A) t;
             return true;
         }
