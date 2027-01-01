@@ -659,8 +659,12 @@ public abstract class DependencyAnalyzer implements DependencyInfo {
         if (interrupted) {
             return;
         }
+        long lastLog = System.nanoTime();
+        long rounds = 0;
+        long transitionsProcessed = 0;
         while (!deferredTasks.isEmpty() || !tasks.isEmpty() || !pendingTransitions.isEmpty()) {
             while (true) {
+                transitionsProcessed += pendingTransitions.size();
                 processNodeToNodeTransitionQueue();
                 if (tasks.isEmpty()) {
                     break;
@@ -679,7 +683,33 @@ public abstract class DependencyAnalyzer implements DependencyInfo {
                 deferredTasks.remove().run();
             }
             propagationDepth = 0;
+            rounds++;
+            long now = System.nanoTime();
+            if (now - lastLog >= 15_000_000_000L) {
+                lastLog = now;
+                Runtime rt = Runtime.getRuntime();
+                long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
+                System.out.println("[teavm-deps] rounds=" + rounds
+                        + " transitions=" + transitionsProcessed
+                        + " pending=" + pendingTransitions.size()
+                        + " tasks=" + tasks.size()
+                        + " deferred=" + deferredTasks.size()
+                        + " classes=" + classCache.getCachedPreimages().size()
+                        + " methods=" + methodCache.size()
+                        + " types=" + types.size()
+                        + " nodes=" + allNodes.size()
+                        + " heapUsedMb=" + usedMb);
+            }
         }
+        Runtime rt = Runtime.getRuntime();
+        long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
+        System.out.println("[teavm-deps] done rounds=" + rounds
+                + " transitions=" + transitionsProcessed
+                + " classes=" + classCache.getCachedPreimages().size()
+                + " methods=" + methodCache.size()
+                + " types=" + types.size()
+                + " nodes=" + allNodes.size()
+                + " heapUsedMb=" + usedMb);
     }
 
     private void processNodeToNodeTransitionQueue() {
