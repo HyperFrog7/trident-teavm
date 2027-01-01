@@ -156,6 +156,9 @@ function coreImports(imports, context, options, module) {
     });
     imports.teavm = {
         createWeakRef(value, ref, queue) {
+            if (value === null) {
+                return null;
+            }
             if (queue !== null) {
                 finalizationRegistry.register(value, { ref: ref, queue: queue });
             }
@@ -166,6 +169,9 @@ function coreImports(imports, context, options, module) {
             return result !== void 0 ? result : null;
         },
         createStringWeakRef(value, heldValue) {
+            if (value === null) {
+                return null;
+            }
             stringFinalizationRegistry.register(value, heldValue)
             return new WeakRef(value);
         },
