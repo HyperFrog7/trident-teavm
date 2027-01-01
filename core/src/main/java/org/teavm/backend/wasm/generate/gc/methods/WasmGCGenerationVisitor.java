@@ -120,6 +120,17 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
     private PreciseTypeInference types;
     private WasmGCVirtualCallGenerator virtualCallGenerator;
     private boolean compactMode;
+    // wasm-gc fix: set when this method's reference locals were coalesced and
+    // widened to per-register LUBs. In that case a value read where a more specific reference type
+    // is required must be narrowed with ref.cast (forceType) at its consumer site.
+    private boolean coarsenedMethod;
+    // wasm-gc fix: one-shot flag that suppresses the coarsened-read narrowing
+    // for the NEXT typed accept only (consumed before sub-expressions are visited, so nested
+    // accepts still narrow normally). Used where the accepted value must stay wide because the
+    // operation itself relates it to the type: instanceof (ref.test must see the un-narrowed value,
+    // else the pre-cast traps exactly when the test would be false) and checkcast (visit(CastExpr)
+    // performs the cast / ClassCastException itself).
+    private boolean suppressNarrowingOnce;
     private Set<MethodReference> asyncSplitMethods;
 
     public WasmGCGenerationVisitor(WasmGCGenerationContext context, MethodReference currentMethod,
@@ -137,6 +148,23 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
         this.compactMode = compactMode;
     }
 
+    public void setCoarsenedMethod(boolean coarsenedMethod) {
+        this.coarsenedMethod = coarsenedMethod;
+    }
+
+    // wasm-gc fix: in a coarsened mega-method, type the one-shot inline
+    // construction scratch temp as the java.lang.Object struct so the temporary-variable pool reuses
+    // a single local across all the distinct-typed constructions (chiefly the per-item factory
+    // lambdas in Blocks/Items/EntityTypes::<clinit>). allocateObject casts the self-reference back to
+    // the concrete struct for its field writes, and the caller casts the receiver/result.
+    @Override
+    protected WasmType constructorTempType(String className, WasmType preciseType) {
+        if (coarsenedMethod && preciseType instanceof WasmType.Reference) {
+            return context.classInfoProvider().getClassInfo("java.lang.Object").getType();
+        }
+        return preciseType;
+    }
+
     @Override
     protected void accept(Expr expr) {
         accept(expr, null);
@@ -145,9 +173,21 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
     @Override
     protected void accept(Expr expr, WasmType type) {
         var previousExpectedType = expectedType;
+        // Consume the one-shot suppress flag BEFORE visiting sub-expressions, so only this
+        // (outermost) accept skips narrowing; nested accepts inside expr narrow normally.
+        var suppress = suppressNarrowingOnce;
+        suppressNarrowingOnce = false;
         expectedType = type;
         super.accept(expr);
         expectedType = previousExpectedType;
+        // wasm-gc fix: in a coarsened method, a reference value read from a
+        // widened (LUB/Object) local may be a wasm-supertype of the type this consumer site
+        // requires (method arg, field/array target, assignment target, return). forceType inserts a
+        // ref.cast exactly when the produced value's struct is a supertype of the expected struct
+        // (otherwise it is a no-op), so every typed consumer narrows the widened read correctly.
+        if (coarsenedMethod && !suppress && type instanceof WasmType.Reference && result != null) {
+            result = forceType(result, type);
+        }
     }
 
     @Override
@@ -198,6 +238,13 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
 
     @Override
     protected void generateThrow(WasmExpression expression, TextLocation location, List<WasmExpression> target) {
+        // wasm-gc fix: the thrown value is read via an untyped accept (no
+        // consumer coercion), so in a coarsened method it may be a widened (Object) local. The
+        // exception tag requires java.lang.Throwable -- narrow it. forceType is a no-op when the
+        // value is already a Throwable subtype (legacy + non-coarsened unaffected).
+        if (coarsenedMethod) {
+            expression = forceType(expression, mapType(ValueType.object("java.lang.Throwable")));
+        }
         var result = new WasmThrow(context.getExceptionTag());
         result.getArguments().add(expression);
         result.setLocation(location);
@@ -455,7 +502,13 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
         structNew.setLocation(location);
         target.add(structNew);
 
-        var initClassField = new WasmStructSet(classInfo.getStructure(), new WasmGetLocal(targetVar),
+        // wasm-gc fix: when the scratch temp was coarsened to a supertype
+        // (constructorTempType), narrow it back to the concrete struct for the vtable field write.
+        WasmExpression selfRef = new WasmGetLocal(targetVar);
+        if (targetVar.getType() != classInfo.getType()) {
+            selfRef = new WasmCast(selfRef, (WasmType.Reference) classInfo.getType());
+        }
+        var initClassField = new WasmStructSet(classInfo.getStructure(), selfRef,
                 WasmGCClassInfoProvider.VT_FIELD_OFFSET, new WasmGetGlobal(classInfo.getVirtualTablePointer()));
         initClassField.setLocation(location);
         target.add(initClassField);
@@ -541,6 +594,9 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
         var type = expr.getType();
         if (canCastNatively(type)) {
             var wasmType = context.classInfoProvider().getClassInfo(type).getStructure().getNonNullReference();
+            // instanceof: the value must NOT be pre-narrowed (see suppressNarrowingOnce) -- ref.test
+            // must receive the wide value, else the narrowing ref.cast traps when the test is false.
+            suppressNarrowingOnce = true;
             acceptWithType(expr.getExpr(), type);
             var wasmValue = result;
             result.acceptVisitor(typeInference);
@@ -554,6 +610,10 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
 
     @Override
     public void visit(CastExpr expr) {
+        // checkcast: keep the value wide (see suppressNarrowingOnce). This method performs the cast
+        // itself (WasmCastBranch -> ClassCastException); a pre-narrowing ref.cast would instead trap
+        // with "illegal cast" and, since it makes sourceType == target, skip the checked-cast logic.
+        suppressNarrowingOnce = true;
         acceptWithType(expr.getValue(), expr.getTarget());
         if (expr.getTarget() instanceof ValueType.Object) {
             var className = ((ValueType.Object) expr.getTarget()).getClassName();
@@ -671,11 +731,33 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
     @Override
     protected void checkExceptionType(TryCatchStatement tryCatch, WasmLocal exceptionVar, List<WasmExpression> target,
             WasmBlock targetBlock) {
+        var exceptionType = ValueType.object(tryCatch.getExceptionType());
         var wasmType = context.classInfoProvider().getClassInfo(tryCatch.getExceptionType()).getType();
-        var wasmSourceType = context.classInfoProvider().getClassInfo("java.lang.Throwable").getType();
-        var br = new WasmCastBranch(WasmCastCondition.SUCCESS, new WasmGetLocal(exceptionVar),
-                wasmSourceType, wasmType, targetBlock);
-        target.add(new WasmDrop(br));
+        if (canCastNatively(exceptionType)) {
+            // Normal exception: native br_on_cast(Throwable -> catchType) tests + narrows in one op.
+            // catchType is a real Throwable subtype, so the cast target is a subtype of the source ->
+            // valid. This is the stock wasm-gc path (byte-identical for all real exception types).
+            var wasmSourceType = context.classInfoProvider().getClassInfo("java.lang.Throwable").getType();
+            var br = new WasmCastBranch(WasmCastCondition.SUCCESS, new WasmGetLocal(exceptionVar),
+                    wasmSourceType, wasmType, targetBlock);
+            target.add(new WasmDrop(br));
+        } else {
+            // The catch type is a missing or never-linked class
+            // (context.classes().get(name) == null -> canCastNatively == false, same predicate the
+            // non-native checkcast path uses). Its wasm struct is NOT a Throwable subtype, so a native
+            // br_on_cast(Throwable -> catchType) is invalid (dst not a subtype of src -> V8
+            // CompileError), and widening the br_on_cast SOURCE to Object instead makes its fallthrough
+            // value Object-typed, which cascades a branch/coroutine type error. Mirror the non-native
+            // checkcast lowering exactly: test membership with the runtime supertype function (returns
+            // false for a never-instantiated class -> the catch is provably dead) and, on the
+            // never-taken match, ref.cast the Throwable down to the catch type (valid across the shared
+            // top `any` hierarchy). No br_on_cast and no Object-typed value -> no type cascade.
+            // Semantics preserved: nothing is ever this type, so the handler is never entered.
+            var isMatched = generateInstanceOf(new WasmGetLocal(exceptionVar), exceptionType);
+            var br = new WasmBranch(isMatched, targetBlock);
+            br.setResult(new WasmCast(new WasmGetLocal(exceptionVar), (WasmType.Reference) wasmType));
+            target.add(new WasmDrop(br));
+        }
     }
 
     @Override
@@ -767,7 +849,12 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
         return forceType(expression, mapType(currentMethod.getReturnType()));
     }
 
-    private WasmExpression forceType(WasmExpression expression, WasmType expectedType) {
+    //  made protected @Override so the shared BaseWasmGenerationVisitor can coerce
+    // conditional-expression branch values to the block result type (fixes the wasm-gc
+    // branch[0] type error where a widened Object value is yielded into a specific-struct
+    // block). Legacy backend keeps the no-op base overload.
+    @Override
+    protected WasmExpression forceType(WasmExpression expression, WasmType expectedType) {
         expression.acceptVisitor(typeInference);
         var actualType = typeInference.getSingleResult();
         if (actualType == expectedType || !(actualType instanceof WasmType.CompositeReference)

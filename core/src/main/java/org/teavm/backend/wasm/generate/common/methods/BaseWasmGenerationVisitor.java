@@ -537,18 +537,35 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
         var conditional = new WasmConditional(forCondition(result));
 
         accept(expr.getConsequent());
-        conditional.getThenBlock().getBody().add(result);
-        result.acceptVisitor(typeInference);
+        var consequent = result;
+        consequent.acceptVisitor(typeInference);
         var thenType = typeInference.getSingleResult();
-        conditional.getThenBlock().setType(thenType.asBlock());
 
         accept(expr.getAlternative());
-        conditional.getElseBlock().getBody().add(result);
-        result.acceptVisitor(typeInference);
+        var alternative = result;
+        alternative.acceptVisitor(typeInference);
         var elseType = typeInference.getSingleResult();
-        conditional.getElseBlock().setType(elseType.asBlock());
 
-        conditional.setType(condBlockType(thenType, elseType, expr).asBlock());
+        // wasm-gc fix: the conditional's result type (condBlockType) can be MORE
+        // specific than a branch's own inferred value type (e.g. condBlockType returns the
+        // declared variable type CFDictionaryRef, but a branch value is a coalesced register
+        // widened to java.lang.Object). Coerce each branch to that result type via forceType,
+        // which inserts a ref.cast when the value type is a supertype (a safe downcast: the
+        // IR guarantees the value is that type at runtime). Without this the wasm is
+        // type-invalid ("branch[0] expected (ref null <struct>) got (ref null Object)").
+        // For the legacy backend forceType is a no-op and thenType==elseType==type, so this
+        // is behaviour-preserving there.
+        var type = condBlockType(thenType, elseType, expr);
+
+        consequent = forceType(consequent, type);
+        conditional.getThenBlock().getBody().add(consequent);
+        conditional.getThenBlock().setType(type != null ? type.asBlock() : null);
+
+        alternative = forceType(alternative, type);
+        conditional.getElseBlock().getBody().add(alternative);
+        conditional.getElseBlock().setType(type != null ? type.asBlock() : null);
+
+        conditional.setType(type != null ? type.asBlock() : null);
 
         result = conditional;
     }
@@ -900,13 +917,25 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
             var resultType = mapType(ValueType.object(expr.getMethod().getClassName()));
             block.setType(resultType.asBlock());
 
-            var tmp = tempVars.acquire(resultType);
+            // wasm-gc fix: constructorTempType may coarsen the scratch temp to a
+            // shared supertype (java.lang.Object struct) so the per-function TemporaryVariablePool
+            // reuses ONE local across the many distinct-typed inline constructions (e.g. the ~900
+            // per-block factory lambdas in Blocks::<clinit>) instead of accumulating one typed local
+            // each. The acquire/release nesting still gives overlapping (nested) constructions
+            // distinct locals, so this is safe. When not coarsened, tmpType == resultType and the
+            // receiver/result stay uncast -> byte-identical to stock (legacy + non-mega methods).
+            var tmpType = constructorTempType(expr.getMethod().getClassName(), resultType);
+            var tmp = tempVars.acquire(tmpType);
             allocateObject(expr.getMethod().getClassName(), expr.getLocation(), tmp, block.getBody());
 
             var function = context.functions().forInstanceMethod(expr.getMethod());
             var call = new WasmCall(function);
             call.setSuspensionPoint(isAsyncSplit(expr.getMethod()));
-            call.getArguments().add(new WasmGetLocal(tmp));
+            WasmExpression receiver = new WasmGetLocal(tmp);
+            if (tmpType != resultType) {
+                receiver = mapFirstArgumentForCall(receiver, function, expr.getMethod());
+            }
+            call.getArguments().add(receiver);
             var arguments = expr.getArguments();
             for (int i = 0; i < arguments.size(); i++) {
                 var argument = arguments.get(i);
@@ -918,7 +947,11 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
             }
             block.getBody().add(call);
 
-            block.getBody().add(new WasmGetLocal(tmp));
+            WasmExpression resultGet = new WasmGetLocal(tmp);
+            if (tmpType != resultType) {
+                resultGet = forceType(resultGet, resultType);
+            }
+            block.getBody().add(resultGet);
             tempVars.release(tmp);
 
             return block;
@@ -964,6 +997,14 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
     protected WasmExpression mapFirstArgumentForCall(WasmExpression argument, WasmFunction function,
             MethodReference method) {
         return argument;
+    }
+
+    // wasm-gc fix: the wasm type for the inline-construction scratch temp.
+    // Default (legacy backend + non-coarsened methods) keeps the precise class type -> byte-identical.
+    // WasmGCGenerationVisitor coarsens it to the Object struct in coarsened mega-methods so the
+    // temporary-variable pool collapses hundreds of distinct-typed one-shot construction temps.
+    protected WasmType constructorTempType(String className, WasmType preciseType) {
+        return preciseType;
     }
 
     protected abstract WasmExpression generateVirtualCall(
@@ -1097,6 +1138,13 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
     }
 
     protected WasmExpression forceType(WasmExpression expression, ValueType type) {
+        return expression;
+    }
+
+    //  no-op by default; the wasm-gc visitor overrides this to insert a ref.cast
+    // when a value's type is a supertype of the expected block/result type. Used by
+    // visit(ConditionalExpr) to coerce both branch values to the conditional's result type.
+    protected WasmExpression forceType(WasmExpression expression, WasmType type) {
         return expression;
     }
 

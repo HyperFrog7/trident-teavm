@@ -48,6 +48,7 @@ import org.teavm.backend.wasm.generators.gc.WasmGCCustomGeneratorContext;
 import org.teavm.backend.wasm.model.WasmFunction;
 import org.teavm.backend.wasm.model.WasmLocal;
 import org.teavm.backend.wasm.model.WasmModule;
+import org.teavm.backend.wasm.model.WasmStructure;
 import org.teavm.backend.wasm.model.WasmTag;
 import org.teavm.backend.wasm.model.WasmType;
 import org.teavm.backend.wasm.model.expression.WasmBlock;
@@ -306,8 +307,16 @@ public class WasmGCMethodGenerator implements BaseWasmFunctionRepository {
         var methodCompact = compactMode && !method.hasModifier(ElementModifier.STATIC)
                 && typeMapper.mapType(ValueType.object(method.getOwnerName())) instanceof WasmType.Reference;
         categoryProvider.setCompactMode(methodCompact);
+        // wasm-gc fix: the provider must know each type's wasm mapping so it only
+        // coarsens struct-mapped object references (see WasmGCVariableCategoryProvider.isCoarsenable).
+        categoryProvider.setTypeMapper(typeMapper);
         var allocator = new RegisterAllocator(categoryProvider);
         allocator.allocateRegisters(method.getReference(), method.getProgram(), friendlyToDebugger);
+        // wasm-gc fix: did the category provider coarsen reference categories
+        // for this (mega-)method? If so, distinct-typed ref vars were coalesced into shared
+        // registers and the coalesced local's declared type must be widened to the per-register LUB
+        // (below), with precise reads cast by the generation visitor.
+        var coarsened = categoryProvider.wasCoarsened();
         var ast = decompiler.decompileRegular(method);
         var firstVar = method.hasModifier(ElementModifier.STATIC) ? 1 : 0;
         var typeInference = new PreciseTypeInference(method.getProgram(), method.getReference(), hierarchy);
@@ -357,6 +366,29 @@ public class WasmGCMethodGenerator implements BaseWasmFunctionRepository {
             preciseTypes[i] = inferredType;
             nonNullableVars[i] = !isSuspend && inferredType.isArrayUnwrap;
         }
+        // wasm-gc fix: for coarsened mega-methods, distinct-typed object-ref
+        // vars were coalesced into shared registers, so the representative type no longer covers
+        // every value that flows into the register. Widen each such coalesced object-ref local to
+        // java.lang.Object (the top of the wasm-gc struct hierarchy). Any struct ref stored into it
+        // is then a valid subtype write (no down-cast on store, which could otherwise trap -- e.g.
+        // interface-typed values whose wasm type is Object but whose SSA type is a narrower class).
+        // Precise reads are narrowed back with ref.cast by the generation visitor (coarsened gate).
+        // Arrays / array-unwrap / primitives are left precise (never coalesced across distinct types).
+        if (coarsened) {
+            // Never widen receiver/parameter locals: their wasm type is fixed by the function
+            // signature. AST var i maps to wasm local (i - firstVar); the first numParams locals are
+            // the signature parameters, so widening starts past them.
+            var numParams = function.getType().getParameterTypes().size();
+            var firstNonParam = firstVar + numParams;
+            var objectType = new PreciseValueType(ValueType.object("java.lang.Object"), false);
+            for (var i = Math.max(firstVar, firstNonParam); i < ast.getVariables().size(); ++i) {
+                var base = preciseTypes[i];
+                if (base != null && !base.isArrayUnwrap && base.valueType instanceof ValueType.Object
+                        && isMappedToStruct(base.valueType)) {
+                    preciseTypes[i] = objectType;
+                }
+            }
+        }
         if (!isSuspend) {
             calculateNonNullableVars(nonNullableVars, ast);
         }
@@ -371,7 +403,19 @@ public class WasmGCMethodGenerator implements BaseWasmFunctionRepository {
                 type = typeMapper.mapType(inferredType.valueType);
             } else {
                 var arrayType = classInfoProvider.getClassInfo(inferredType.valueType).getArray();
-                type = nonNullableVars[i] ? arrayType.getNonNullReference() : arrayType.getReference();
+                // wasm-gc fix: stock TeaVM's calculateNonNullableVars (an AST-level
+                // read-before-write analysis) can mark an array-unwrap local NON-nullable when the wasm
+                // the generation visitor actually emits has a get not dominated by a set on every path.
+                // A non-nullable (non-defaultable) wasm-gc local read before write is a hard
+                // `CompileError: uninitialized non-defaultable local` (seen in the full client, e.g. fn
+                // #2269). Making array-unwrap locals NULLABLE (defaultable, null default) is strictly
+                // safe: array.get/array.set/array.len all accept a `(ref null $array)` operand (they trap
+                // at runtime on null), and these locals are used ONLY for those array ops, never stored
+                // where a non-null ref is required. So this turns a compile-time reject into (at worst) a
+                // runtime null-trap on a path that -- being a static read-before-write -- never executes
+                // or would have trapped anyway. Negligible perf cost (array ops trap on null either way).
+                // nonNullableVars is still computed above but no longer gates the type.
+                type = arrayType.getReference();
             }
             var wasmLocal = new WasmLocal(type, localVar.getName());
             function.add(wasmLocal);
@@ -381,6 +425,9 @@ public class WasmGCMethodGenerator implements BaseWasmFunctionRepository {
         var visitor = new WasmGCGenerationVisitor(getGenerationContext(), method.getReference(),
                 function, firstVar, isSuspend, typeInference, asyncSplitMethods);
         visitor.setCompactMode(methodCompact);
+        // wasm-gc fix: when this method's ref locals were coarsened/widened to
+        // LUBs, precise variable reads must be narrowed with ref.cast at their consumer sites.
+        visitor.setCoarsenedMethod(coarsened);
         var target = function.getBody();
         target = wrapSynchronizedMethod(method, visitor, function, target);
         visitor.generate(ast.getBody(), target);
@@ -389,6 +436,38 @@ public class WasmGCMethodGenerator implements BaseWasmFunctionRepository {
                 coroutineTransformation = new CoroutineTransformation(functionTypes, this, classInfoProvider);
             }
             coroutineTransformation.transform(function);
+        }
+        
+        demoteNonDefaultableLocals(function);
+    }
+
+    // wasm-gc fix: a non-parameter local of a NON-NULLABLE reference type is
+    // "non-defaultable" -- wasm-gc rejects reading it before it is written on EVERY path
+    // (V8: "CompileError: uninitialized non-defaultable local"). Stock TeaVM 0.13 occasionally emits
+    // such a local whose write does not dominate all its reads in the FINAL wasm (array-unwrap via
+    // calculateNonNullableVars, cached/spilled temps, coroutine spills, exprCache temps, ...). Rather
+    // than chase every emission site, demote EVERY non-parameter non-nullable reference local to its
+    // NULLABLE form after the body (and coroutine transform) are built. This is safe: (a) for a local
+    // whose write dominates its reads the null default is overwritten before use -> identical behavior;
+    // (b) for a genuine read-before-write the value was already undefined, so a runtime null-trap is
+    // strictly better than a hard compile reject. Every wasm-gc struct.get/set, array.get/set/len and
+    // call_ref accepts a nullable operand (trapping on null), and every method param / object field /
+    // return type TeaVM emits is already nullable, so no consumer requires the non-null STATIC type.
+    // Parameters (the first getParameterTypes().size() locals, per the wasm local layout) are always
+    // initialized and their types are fixed by the signature, so they are left untouched.
+    private void demoteNonDefaultableLocals(WasmFunction function) {
+        var numParams = function.getType().getParameterTypes().size();
+        var locals = function.getLocalVariables();
+        for (var i = numParams; i < locals.size(); ++i) {
+            var local = locals.get(i);
+            var type = local.getType();
+            if (type instanceof WasmType.Reference && !((WasmType.Reference) type).isNullable()) {
+                if (type instanceof WasmType.CompositeReference) {
+                    local.setType(((WasmType.CompositeReference) type).composite.getReference());
+                } else if (type instanceof WasmType.SpecialReference) {
+                    local.setType(((WasmType.SpecialReference) type).kind.asType());
+                }
+            }
         }
     }
 
@@ -506,6 +585,15 @@ public class WasmGCMethodGenerator implements BaseWasmFunctionRepository {
     private void calculateNonNullableVars(boolean[] nonNullVars, RegularMethodNode ast) {
         var calculator = new NonNullVarsCalculator(nonNullVars);
         ast.getBody().acceptVisitor(calculator);
+    }
+
+    // wasm-gc fix: true only when the Java type maps to a wasm STRUCT. Object
+    // types that map to a wasm array (e.g. TeaVM platform-metadata ResourceMap) must not be widened
+    // to the Object struct -- an array is not a wasm-subtype of it.
+    private boolean isMappedToStruct(ValueType valueType) {
+        var wasmType = typeMapper.mapType(valueType);
+        return wasmType instanceof WasmType.CompositeReference
+                && ((WasmType.CompositeReference) wasmType).composite instanceof WasmStructure;
     }
 
     private void generateNativeMethodBody(MethodHolder method, WasmFunction function) {
