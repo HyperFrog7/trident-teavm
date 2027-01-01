@@ -68,12 +68,20 @@ public final class WasmGCResources {
         }
 
         @Override
+        public int available() {
+            return end - address;
+        }
+
+        @Override
         public int read() throws IOException {
             return address < end ? readSingleByte(address++) : -1;
         }
 
         @Override
         public int read(byte[] b, int off, int len) throws IOException {
+            if (len == 0) {
+                return 0;
+            }
             if (address >= end) {
                 return -1;
             }
@@ -86,7 +94,7 @@ public final class WasmGCResources {
 
     private static void readBytes(byte[] bytes, int off, int len, int fromAddress) {
         for (int i = 0; i < len; ++i) {
-            bytes[i] = (byte) readSingleByte(fromAddress++);
+            bytes[off + i] = (byte) readSingleByte(fromAddress++);
         }
     }
 
