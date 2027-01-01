@@ -52,4 +52,4 @@ JDK 25 is required by the test toolchain.
 - `teavm-fiber-override-<version>.jar`
 - `teavm-classlib-override-<version>.jar`
 
-The version is `0.13.1-trident.2`.
+The version is `0.13.1-trident.3`.
