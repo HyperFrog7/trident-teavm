@@ -406,6 +406,16 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
                         }
                         if (classReader != null && classReader.getParent() != null && !isInterface) {
                             classInfo.structure.setSupertype(getClassInfo(classReader.getParent()).structure);
+                        } else if (!isInterface && classInfo.structure != null
+                                && classInfo.structure != standardClasses.objectClass().structure) {
+                            // The parent could not be resolved, so the struct would have no
+                            // wasm supertype and its chain would not reach Object. Any
+                            // br_on_cast targeting it, such as a catch clause for a class
+                            // that is never linked, is then invalid. Root it under Object:
+                            // the {vtable, monitor} layout matches Object's, and such a
+                            // class is never instantiated, so only dead cast/catch paths
+                            // are affected.
+                            classInfo.structure.setSupertype(standardClasses.objectClass().structure);
                         }
                     } else {
                         virtualTable = virtualTables.lookup("java.lang.Object");
@@ -567,38 +577,51 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
         return classCanonicalNameOffset;
     }
 
+    // These Class-metadata offsets are computed lazily inside the java.lang.Class
+    // structure field supplier. Other offset getters force that supplier to run through
+    // standardClasses.classClass().getStructure().init(); these getters did not. When one
+    // is called reentrantly before the Class structure is initialized it returns -1, and
+    // the subsequent struct.set fails with "Field index must be >= 0" or truncates the
+    // vtable structure being built.
     @Override
     public int getClassAnnotationsOffset() {
+        standardClasses.classClass().getStructure().init();
         return classAnnotationsOffset;
     }
 
     @Override
     public int getClassInterfacesOffset() {
+        standardClasses.classClass().getStructure().init();
         return classInterfacesOffset;
     }
 
     @Override
     public int getClassFieldsOffset() {
+        standardClasses.classClass().getStructure().init();
         return classFieldsOffset;
     }
 
     @Override
     public int getClassMethodsOffset() {
+        standardClasses.classClass().getStructure().init();
         return classMethodsOffset;
     }
 
     @Override
     public int getClassInstantiatorOffset() {
+        standardClasses.classClass().getStructure().init();
         return classInstantiatorOffset;
     }
 
     @Override
     public int getClassInitializerOffset() {
+        standardClasses.classClass().getStructure().init();
         return classInitializerOffset;
     }
 
     @Override
     public int getPreviousRegularClassOffset() {
+        standardClasses.classClass().getStructure().init();
         return previousRegularClassOffset;
     }
 
@@ -627,6 +650,7 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
 
     @Override
     public int getThrowableNativeOffset() {
+        standardClasses.classClass().getStructure().init();
         return throwableNativeOffset;
     }
 
@@ -975,6 +999,10 @@ public class WasmGCClassGenerator implements WasmGCClassInfoProvider, WasmGCInit
 
     private void fillArrayVirtualTableMethods(ValueType type, List<WasmExpression> target, WasmGlobal global,
             WasmGlobal classGlobal, WasmStructure objectStructure) {
+        // Guard the null case even though Object stays a concrete vtable root.
+        if (global == null || classGlobal == null) {
+            return;
+        }
         var structure = getArrayVirtualTableStructure();
         structure.init();
         var itemType = ((ValueType.Array) type).getItemType();

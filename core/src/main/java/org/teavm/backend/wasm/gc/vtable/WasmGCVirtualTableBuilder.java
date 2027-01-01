@@ -264,6 +264,9 @@ class WasmGCVirtualTableBuilder {
                 maxDepth = Math.max(itf.depth, maxDepth);
             }
 
+            // Keep java.lang.Object out of the per-level interface merge. Object must stay
+            // its own concrete root; merging it into an interface table breaks array and
+            // interface vtable layout.
             Table singleExample = null;
             for (var i = 0; i <= maxDepth; i++) {
                 var level = i;
@@ -271,16 +274,26 @@ class WasmGCVirtualTableBuilder {
                         .map(itf -> itf.atDepth(level))
                         .filter(Objects::nonNull)
                         .map(Table::resolve)
+                        .filter(t -> !t.cls.getName().equals("java.lang.Object"))
                         .distinct()
                         .collect(Collectors.toList());
-                singleExample = interfacesAtLevel.get(0);
-                for (var j = 1; j < interfacesAtLevel.size(); ++j) {
-                    singleExample.merge(interfacesAtLevel.get(j));
+                if (interfacesAtLevel.isEmpty()) {
+                    continue;
                 }
+                var levelExample = interfacesAtLevel.get(0);
+                for (var j = 1; j < interfacesAtLevel.size(); ++j) {
+                    levelExample.merge(interfacesAtLevel.get(j));
+                }
+                singleExample = levelExample;
             }
 
-            table.parent = singleExample;
-            table.depth = singleExample.depth + 1;
+            if (singleExample == null) {
+                table.parent = parent;
+                table.depth = 0;
+            } else {
+                table.parent = singleExample;
+                table.depth = singleExample.depth + 1;
+            }
         }
     }
 
