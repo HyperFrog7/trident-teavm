@@ -119,7 +119,16 @@ public class WasmGCVariableCategoryProvider implements VariableCategoryProvider 
             return true;
         }
         var wasmType = typeMapper.mapType(type.valueType);
-        return wasmType instanceof WasmType.CompositeReference
-                && ((WasmType.CompositeReference) wasmType).composite instanceof WasmStructure;
+        if (!(wasmType instanceof WasmType.CompositeReference)
+                || !(((WasmType.CompositeReference) wasmType).composite instanceof WasmStructure)) {
+            return false;
+        }
+        var objectType = typeMapper.mapType(ValueType.object("java.lang.Object"));
+        if (!(objectType instanceof WasmType.CompositeReference)
+                || !(((WasmType.CompositeReference) objectType).composite instanceof WasmStructure)) {
+            return false;
+        }
+        return ((WasmStructure) ((WasmType.CompositeReference) objectType).composite)
+                .isSupertypeOf((WasmStructure) ((WasmType.CompositeReference) wasmType).composite);
     }
 }

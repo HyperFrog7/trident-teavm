@@ -592,8 +592,17 @@ public class WasmGCMethodGenerator implements BaseWasmFunctionRepository {
     // to the Object struct -- an array is not a wasm-subtype of it.
     private boolean isMappedToStruct(ValueType valueType) {
         var wasmType = typeMapper.mapType(valueType);
-        return wasmType instanceof WasmType.CompositeReference
-                && ((WasmType.CompositeReference) wasmType).composite instanceof WasmStructure;
+        if (!(wasmType instanceof WasmType.CompositeReference)
+                || !(((WasmType.CompositeReference) wasmType).composite instanceof WasmStructure)) {
+            return false;
+        }
+        var objectType = typeMapper.mapType(ValueType.object("java.lang.Object"));
+        if (!(objectType instanceof WasmType.CompositeReference)
+                || !(((WasmType.CompositeReference) objectType).composite instanceof WasmStructure)) {
+            return false;
+        }
+        return ((WasmStructure) ((WasmType.CompositeReference) objectType).composite)
+                .isSupertypeOf((WasmStructure) ((WasmType.CompositeReference) wasmType).composite);
     }
 
     private void generateNativeMethodBody(MethodHolder method, WasmFunction function) {
