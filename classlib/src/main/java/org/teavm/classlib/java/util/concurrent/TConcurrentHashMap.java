@@ -636,6 +636,58 @@ public class TConcurrentHashMap<K, V> extends TAbstractMap<K, V>
         return elementCount == 0;
     }
 
+    public static class KeySetView<K, V> extends TAbstractSet<K> implements TSet<K> {
+        private final TConcurrentHashMap<K, V> map;
+        private final V value;
+
+        KeySetView(TConcurrentHashMap<K, V> map, V value) {
+            this.map = map;
+            this.value = value;
+        }
+
+        public TConcurrentHashMap<K, V> getMap() {
+            return map;
+        }
+
+        public V getMappedValue() {
+            return value;
+        }
+
+        @Override
+        public boolean contains(Object o) {
+            return map.containsKey(o);
+        }
+
+        @Override
+        public boolean remove(Object o) {
+            return map.remove(o) != null;
+        }
+
+        @Override
+        public TIterator<K> iterator() {
+            return map.keySet().iterator();
+        }
+
+        @Override
+        public boolean add(K e) {
+            return map.put(e, value) == null;
+        }
+
+        @Override
+        public int size() {
+            return map.size();
+        }
+
+        @Override
+        public void clear() {
+            map.clear();
+        }
+    }
+
+    public static <K> KeySetView<K, Boolean> newKeySet() {
+        return new KeySetView<>(new TConcurrentHashMap<K, Boolean>(), Boolean.TRUE);
+    }
+
     @Override
     public TSet<K> keySet() {
         if (cachedKeySet == null) {
