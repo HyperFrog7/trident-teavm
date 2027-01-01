@@ -314,6 +314,10 @@ public final class TURL implements Serializable {
         return strmHandler.openConnection(this);
     }
 
+    public TURLConnection openConnection(TProxy proxy) throws IOException {
+        return openConnection();
+    }
+
     public TURI toURI() throws TURISyntaxException {
         return new TURI(toExternalForm());
     }

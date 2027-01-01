@@ -588,6 +588,24 @@ public final class TFiles {
         return result;
     }
 
+    public static TFileStore getFileStore(TPath path) throws IOException {
+        throw new IOException("FileStore is not supported in the browser runtime");
+    }
+
+    public static TPath createLink(TPath link, TPath existing) throws IOException {
+        throw new IOException("Symbolic links are not supported in the browser runtime");
+    }
+
+    public static java.util.Set<java.nio.file.attribute.PosixFilePermission> getPosixFilePermissions(TPath path,
+            TLinkOption... options) throws IOException {
+        throw new UnsupportedOperationException("POSIX permissions are not supported in the browser runtime");
+    }
+
+    public static TPath setPosixFilePermissions(TPath path,
+            java.util.Set<java.nio.file.attribute.PosixFilePermission> perms) throws IOException {
+        throw new UnsupportedOperationException("POSIX permissions are not supported in the browser runtime");
+    }
+
     public static TPath setLastModifiedTime(TPath path, TFileTime time) throws IOException {
         return path;
     }

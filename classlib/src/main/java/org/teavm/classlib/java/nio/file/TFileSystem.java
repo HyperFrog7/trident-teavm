@@ -34,6 +34,10 @@ public abstract class TFileSystem implements Closeable {
 
     public abstract TFileSystemProvider provider();
 
+    public java.nio.file.WatchService newWatchService() throws java.io.IOException {
+        throw new java.io.IOException("WatchService is not supported in the browser runtime");
+    }
+
     public TPathMatcher getPathMatcher(String syntaxAndPattern) {
         final String pattern = syntaxAndPattern.contains(":")
                 ? syntaxAndPattern.substring(syntaxAndPattern.indexOf(':') + 1) : syntaxAndPattern;

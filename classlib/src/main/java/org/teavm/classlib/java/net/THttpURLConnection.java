@@ -86,6 +86,10 @@ public abstract class THttpURLConnection extends TURLConnection {
         return method;
     }
 
+    public long getContentLengthLong() {
+        return getContentLength();
+    }
+
     public int getResponseCode() throws IOException {
         connect();
         return responseCode;

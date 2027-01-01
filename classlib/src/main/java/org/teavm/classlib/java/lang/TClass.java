@@ -354,6 +354,22 @@ public final class TClass<T> extends TObject implements TAnnotatedElement, TType
     private native int getWasmGCFlags();
 
     @PluggableDependency(ClassGenerator.class)
+    public Module getModule() {
+        return ModuleLayer.boot().findModule("java.base").orElse(null);
+    }
+
+    public TClass<?>[] getNestMembers() {
+        return new TClass<?>[] { this };
+    }
+
+    public TClass<?> getNestHost() {
+        return this;
+    }
+
+    public boolean isNestmateOf(TClass<?> other) {
+        return other == this;
+    }
+
     public TClass<?> getComponentType() {
         return getClass(Platform.getArrayItem(platformClass));
     }

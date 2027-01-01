@@ -67,6 +67,36 @@ public final class TArray extends TObject {
         }
     }
 
+    public static TObject newInstance(Class<?> componentType, int... dimensions) throws TNegativeArraySizeException,
+            TIllegalArgumentException {
+        if (componentType == null) {
+            throw new TNullPointerException();
+        }
+        if (dimensions == null) {
+            throw new TNullPointerException();
+        }
+        if (dimensions.length == 0) {
+            throw new TIllegalArgumentException();
+        }
+        if (dimensions.length == 1) {
+            return newInstance(componentType, dimensions[0]);
+        }
+        for (int dimension : dimensions) {
+            if (dimension < 0) {
+                throw new TNegativeArraySizeException();
+            }
+        }
+        int[] rest = new int[dimensions.length - 1];
+        System.arraycopy(dimensions, 1, rest, 0, rest.length);
+        TObject sample = newInstance(componentType, 0);
+        Class<?> arrayType = sample.getClass();
+        TObject outer = newInstance(arrayType, dimensions[0]);
+        for (int i = 0; i < dimensions[0]; i++) {
+            set(outer, i, newInstance(componentType, rest));
+        }
+        return outer;
+    }
+
     private static native TObject newInstanceImpl(Class<?> componentType, int length);
 
     @GeneratedBy(ArrayNativeGenerator.class)

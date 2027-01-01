@@ -123,6 +123,10 @@ public class TMethod extends TAccessibleObject implements TMember {
         return caller.call(obj, args);
     }
 
+    public java.util.Set<java.lang.reflect.AccessFlag> accessFlags() {
+        return java.util.Collections.emptySet();
+    }
+
     public boolean isBridge() {
         return (flags & Flags.BRIDGE) != 0;
     }

@@ -321,6 +321,52 @@ public final class TMatcher implements TMatchResult {
         return group(0);
     }
 
+    public String group(String name) {
+        if (name == null) {
+            throw new NullPointerException("name");
+        }
+        var pattern = pat.pattern();
+        int groupIndex = 1;
+        int depth = 0;
+        boolean inClass = false;
+        for (int i = 0; i < pattern.length(); i++) {
+            char c = pattern.charAt(i);
+            if (c == '\\') {
+                i++;
+                continue;
+            }
+            if (inClass) {
+                if (c == ']') {
+                    inClass = false;
+                }
+                continue;
+            }
+            if (c == '[') {
+                inClass = true;
+                continue;
+            }
+            if (c == '(') {
+                if (i + 1 < pattern.length() && pattern.charAt(i + 1) == '?') {
+                    if (i + 2 < pattern.length() && pattern.charAt(i + 2) == '<'
+                            && i + 3 < pattern.length() && pattern.charAt(i + 3) != '=' && pattern.charAt(i + 3) != '!') {
+                        int end = pattern.indexOf('>', i + 3);
+                        if (end > 0) {
+                            String groupName = pattern.substring(i + 3, end);
+                            if (groupName.equals(name)) {
+                                return group(groupIndex);
+                            }
+                            groupIndex++;
+                        }
+                    }
+                } else {
+                    groupIndex++;
+                }
+            }
+            depth++;
+        }
+        return null;
+    }
+
     /**
      * Returns the next occurrence of the {@link TPattern} in the input. The
      * method starts the search from the given character in the input.

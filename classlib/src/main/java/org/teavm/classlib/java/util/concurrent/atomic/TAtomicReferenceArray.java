@@ -52,6 +52,39 @@ public class TAtomicReferenceArray<E> implements Serializable {
     }
 
     @SuppressWarnings("unchecked")
+    public final E compareAndExchange(int index, E expected, E newValue) {
+        E current = (E) array[index];
+        if (current == expected) {
+            array[index] = newValue;
+        }
+        return current;
+    }
+
+    public final E compareAndExchangeAcquire(int index, E expected, E newValue) {
+        return compareAndExchange(index, expected, newValue);
+    }
+
+    public final E compareAndExchangeRelease(int index, E expected, E newValue) {
+        return compareAndExchange(index, expected, newValue);
+    }
+
+    public final boolean weakCompareAndSetPlain(int index, E expect, E update) {
+        return compareAndSet(index, expect, update);
+    }
+
+    public final boolean weakCompareAndSetAcquire(int index, E expect, E update) {
+        return compareAndSet(index, expect, update);
+    }
+
+    public final boolean weakCompareAndSetRelease(int index, E expect, E update) {
+        return compareAndSet(index, expect, update);
+    }
+
+    public final boolean compareAndSetPlain(int index, E expect, E update) {
+        return compareAndSet(index, expect, update);
+    }
+
+    @SuppressWarnings("unchecked")
     public final E getAndUpdate(int index, UnaryOperator<E> updateFunction) {
         E previous = (E) array[index];
         array[index] = updateFunction.apply(previous);

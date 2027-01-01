@@ -130,6 +130,20 @@ public final class TExecutors {
         return new DirectExecutorService();
     }
 
+    public static <T> java.util.concurrent.Callable<T> callable(TRunnable runnable, T result) {
+        if (runnable == null) {
+            throw new NullPointerException();
+        }
+        return () -> {
+            runnable.run();
+            return result;
+        };
+    }
+
+    public static java.util.concurrent.Callable<Object> callable(TRunnable runnable) {
+        return callable(runnable, null);
+    }
+
     public static ThreadFactory defaultThreadFactory() {
         return r -> new Thread(r);
     }

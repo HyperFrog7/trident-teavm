@@ -28,6 +28,149 @@ public class TSpliterators {
     private TSpliterators() {
     }
 
+    public static <T> java.util.Iterator<T> iterator(TSpliterator<T> spliterator) {
+        return new java.util.Iterator<T>() {
+            private T next;
+            private boolean ready;
+
+            @Override
+            public boolean hasNext() {
+                if (!ready) {
+                    ready = spliterator.tryAdvance(value -> next = value);
+                }
+                return ready;
+            }
+
+            @Override
+            public T next() {
+                if (!hasNext()) {
+                    throw new java.util.NoSuchElementException();
+                }
+                ready = false;
+                T value = next;
+                next = null;
+                return value;
+            }
+
+            @Override
+            public void forEachRemaining(Consumer<? super T> action) {
+                while (hasNext()) {
+                    action.accept(next);
+                    ready = false;
+                    next = null;
+                }
+                spliterator.forEachRemaining(action);
+            }
+        };
+    }
+
+    public static java.util.PrimitiveIterator.OfInt iterator(TSpliterator.OfInt spliterator) {
+        return new java.util.PrimitiveIterator.OfInt() {
+            private int next;
+            private boolean ready;
+
+            @Override
+            public boolean hasNext() {
+                if (!ready) {
+                    ready = spliterator.tryAdvance((IntConsumer) value -> next = value);
+                }
+                return ready;
+            }
+
+            @Override
+            public int nextInt() {
+                if (!hasNext()) {
+                    throw new java.util.NoSuchElementException();
+                }
+                ready = false;
+                return next;
+            }
+        };
+    }
+
+    public static java.util.PrimitiveIterator.OfLong iterator(TSpliterator.OfLong spliterator) {
+        return new java.util.PrimitiveIterator.OfLong() {
+            private long next;
+            private boolean ready;
+
+            @Override
+            public boolean hasNext() {
+                if (!ready) {
+                    ready = spliterator.tryAdvance((LongConsumer) value -> next = value);
+                }
+                return ready;
+            }
+
+            @Override
+            public long nextLong() {
+                if (!hasNext()) {
+                    throw new java.util.NoSuchElementException();
+                }
+                ready = false;
+                return next;
+            }
+        };
+    }
+
+    public static java.util.PrimitiveIterator.OfDouble iterator(TSpliterator.OfDouble spliterator) {
+        return new java.util.PrimitiveIterator.OfDouble() {
+            private double next;
+            private boolean ready;
+
+            @Override
+            public boolean hasNext() {
+                if (!ready) {
+                    ready = spliterator.tryAdvance((DoubleConsumer) value -> next = value);
+                }
+                return ready;
+            }
+
+            @Override
+            public double nextDouble() {
+                if (!hasNext()) {
+                    throw new java.util.NoSuchElementException();
+                }
+                ready = false;
+                return next;
+            }
+        };
+    }
+
+    public static <T> TSpliterator<T> emptySpliterator() {
+        return new AbstractSpliterator<T>(0L, 0) {
+        };
+    }
+
+    public abstract static class AbstractSpliterator<T> implements TSpliterator<T> {
+        private final long estimate;
+        private final int additionalCharacteristics;
+
+        protected AbstractSpliterator(long estimate, int additionalCharacteristics) {
+            this.estimate = estimate;
+            this.additionalCharacteristics = additionalCharacteristics;
+        }
+
+        @Override
+        public TSpliterator<T> trySplit() {
+            return null;
+        }
+
+        @Override
+        public boolean tryAdvance(Consumer<? super T> action) {
+            return false;
+        }
+
+        @Override
+        public long estimateSize() {
+            return estimate;
+        }
+
+        @Override
+        public int characteristics() {
+            return additionalCharacteristics;
+        }
+    }
+
     public static <T> TSpliterator<T> spliterator(Object[] array, int additionalCharacteristics) {
         return new TSpliterator<T>() {
             private int index;

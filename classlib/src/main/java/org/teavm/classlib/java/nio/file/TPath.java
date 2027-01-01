@@ -64,6 +64,10 @@ public interface TPath extends Comparable<TPath>, Iterable<TPath> {
         return resolve(getFileSystem().getPath(other));
     }
 
+    default TPath resolve(String first, String... more) {
+        return resolve(getFileSystem().getPath(first, more));
+    }
+
     default TPath resolveSibling(TPath other) {
         return getParent() == null ? other : getParent().resolve(other);
     }

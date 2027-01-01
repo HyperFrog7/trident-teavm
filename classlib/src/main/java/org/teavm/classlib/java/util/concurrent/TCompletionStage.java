@@ -50,5 +50,12 @@ public interface TCompletionStage<T> {
     <U> TCompletionStage<U> handle(BiFunction<? super T, Throwable, ? extends U> fn);
     <U> TCompletionStage<U> handleAsync(BiFunction<? super T, Throwable, ? extends U> fn);
     <U> TCompletionStage<U> handleAsync(BiFunction<? super T, Throwable, ? extends U> fn, Executor executor);
+    TCompletionStage<T> exceptionally(Function<Throwable, ? extends T> fn);
+    TCompletionStage<T> exceptionallyAsync(Function<Throwable, ? extends T> fn);
+    TCompletionStage<T> exceptionallyAsync(Function<Throwable, ? extends T> fn, Executor executor);
+    TCompletionStage<T> exceptionallyCompose(Function<? super Throwable, ? extends TCompletionStage<T>> fn);
+    TCompletionStage<T> exceptionallyComposeAsync(Function<? super Throwable, ? extends TCompletionStage<T>> fn);
+    TCompletionStage<T> exceptionallyComposeAsync(Function<? super Throwable, ? extends TCompletionStage<T>> fn,
+            Executor executor);
     TCompletableFuture<T> toCompletableFuture();
 }

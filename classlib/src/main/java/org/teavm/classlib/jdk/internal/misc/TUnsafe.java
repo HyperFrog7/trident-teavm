@@ -81,6 +81,9 @@ public class TUnsafe {
     public void loadFence() { }
     public void storeFence() { }
     public void fullFence() { }
+    public void putOrderedObject(Object base, long offset, Object value) { }
+    public void putOrderedInt(Object base, long offset, int value) { }
+    public void putOrderedLong(Object base, long offset, long value) { }
     public void throwException(Throwable ex) { }
 
     public long getLongUnaligned(Object base, long offset) { return 0L; }

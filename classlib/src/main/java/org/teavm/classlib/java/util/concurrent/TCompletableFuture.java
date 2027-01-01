@@ -217,7 +217,7 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
         return done;
     }
 
-    private T resultNow() {
+    public T resultNow() {
         if (cancelled) {
             throw new CancellationException();
         }
@@ -308,6 +308,96 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
     public TCompletableFuture<T> exceptional(Function<Throwable, ? extends T> fn) {
         return handle((v, e) -> e == null ? v : fn.apply(e)).thenApply(x -> x);
+    }
+
+    public boolean isCompletedExceptionally() {
+        return done && (failure != null || cancelled);
+    }
+
+    private TCompletableFuture<T> exceptionallyStage(Function<Throwable, ? extends T> fn, Executor executor) {
+        TCompletableFuture<T> out = new TCompletableFuture<>();
+        Runnable run = () -> {
+            Throwable error = cancelled ? new CancellationException() : failure;
+            if (error == null) {
+                out.complete(value);
+            } else {
+                try {
+                    out.complete(fn.apply(error));
+                } catch (Throwable throwable) {
+                    out.completeExceptionally(throwable);
+                }
+            }
+        };
+        if (done) {
+            executor.execute(run);
+        } else {
+            dependents.add(() -> executor.execute(run));
+        }
+        return out;
+    }
+
+    @Override
+    public TCompletableFuture<T> exceptionally(Function<Throwable, ? extends T> fn) {
+        return exceptionallyStage(fn, TCompletableFuture::directRun);
+    }
+
+    public TCompletableFuture<T> exceptionallyAsync(Function<Throwable, ? extends T> fn) {
+        return exceptionallyStage(fn, TCompletableFuture::directRun);
+    }
+
+    public TCompletableFuture<T> exceptionallyAsync(Function<Throwable, ? extends T> fn, Executor executor) {
+        return exceptionallyStage(fn, executor);
+    }
+
+    private TCompletableFuture<T> exceptionallyComposeStage(
+            Function<? super Throwable, ? extends TCompletionStage<T>> fn, Executor executor) {
+        TCompletableFuture<T> out = new TCompletableFuture<>();
+        Runnable run = () -> {
+            Throwable error = cancelled ? new CancellationException() : failure;
+            if (error == null) {
+                out.complete(value);
+                return;
+            }
+            try {
+                TCompletionStage<T> next = fn.apply(error);
+                if (next == null) {
+                    out.completeExceptionally(new NullPointerException());
+                    return;
+                }
+                TCompletableFuture<T> nextFuture = next.toCompletableFuture();
+                nextFuture.whenCompleteRaw((v, e) -> {
+                    if (e != null) {
+                        out.completeExceptionally(e);
+                    } else {
+                        out.complete((T) v);
+                    }
+                });
+            } catch (Throwable throwable) {
+                out.completeExceptionally(throwable);
+            }
+        };
+        if (done) {
+            executor.execute(run);
+        } else {
+            dependents.add(() -> executor.execute(run));
+        }
+        return out;
+    }
+
+    @Override
+    public TCompletableFuture<T> exceptionallyCompose(
+            Function<? super Throwable, ? extends TCompletionStage<T>> fn) {
+        return exceptionallyComposeStage(fn, TCompletableFuture::directRun);
+    }
+
+    public TCompletableFuture<T> exceptionallyComposeAsync(
+            Function<? super Throwable, ? extends TCompletionStage<T>> fn) {
+        return exceptionallyComposeStage(fn, TCompletableFuture::directRun);
+    }
+
+    public TCompletableFuture<T> exceptionallyComposeAsync(
+            Function<? super Throwable, ? extends TCompletionStage<T>> fn, Executor executor) {
+        return exceptionallyComposeStage(fn, executor);
     }
 
     public TCompletableFuture<T> copy() {

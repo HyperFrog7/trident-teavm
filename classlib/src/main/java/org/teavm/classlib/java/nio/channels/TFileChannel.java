@@ -38,9 +38,19 @@ public class TFileChannel implements TSeekableByteChannel, TReadableByteChannel,
         return position;
     }
 
-    public TSeekableByteChannel position(long newPosition) throws IOException {
+    public TFileChannel position(long newPosition) throws IOException {
         position = newPosition;
         return this;
+    }
+
+    public int read(TByteBuffer dst, long position) throws IOException {
+        return -1;
+    }
+
+    public int write(TByteBuffer src, long position) throws IOException {
+        int remaining = src.remaining();
+        src.position(src.limit());
+        return remaining;
     }
 
     public TMappedByteBuffer map(MapMode mode, long position, long size) throws IOException {
@@ -70,7 +80,7 @@ public class TFileChannel implements TSeekableByteChannel, TReadableByteChannel,
     }
 
     @Override
-    public TSeekableByteChannel truncate(long size) throws IOException {
+    public TFileChannel truncate(long size) throws IOException {
         return this;
     }
 

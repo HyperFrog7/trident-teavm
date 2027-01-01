@@ -40,6 +40,17 @@ public enum TTimeUnit {
         }
     }
 
+    public long convert(java.time.Duration duration) {
+        if (duration == null) {
+            throw new NullPointerException();
+        }
+        long seconds = duration.getSeconds();
+        long nanos = duration.getNano();
+        long whole = convert(seconds, SECONDS);
+        long fraction = convert(nanos, NANOSECONDS);
+        return whole + fraction;
+    }
+
     public long toNanos(long duration) {
         return duration * nanoseconds;
     }

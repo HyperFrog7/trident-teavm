@@ -29,17 +29,51 @@ public final class TBase64 {
         return new Encoder(Base64Impl.urlAlphabet, false);
     }
 
+    public static Encoder getMimeEncoder() {
+        return new Encoder(Base64Impl.alphabet, true, 76, new byte[] { '\r', '\n' });
+    }
+
+    public static Encoder getMimeEncoder(int lineLength, byte[] lineSeparator) {
+        if (lineLength <= 0 || lineSeparator == null) {
+            throw new IllegalArgumentException("Invalid MIME encoder parameters");
+        }
+        return new Encoder(Base64Impl.alphabet, true, lineLength, lineSeparator.clone());
+    }
+
+    public static Decoder getMimeDecoder() {
+        return new Decoder(Base64Impl.reverse, true);
+    }
+
     public static class Encoder {
         private final byte[] mapping;
         private final boolean padding;
+        private final int lineLength;
+        private final byte[] lineSeparator;
 
         private Encoder(byte[] mapping, boolean padding) {
+            this(mapping, padding, 0, null);
+        }
+
+        private Encoder(byte[] mapping, boolean padding, int lineLength, byte[] lineSeparator) {
             this.mapping = mapping;
             this.padding = padding;
+            this.lineLength = lineLength;
+            this.lineSeparator = lineSeparator;
         }
 
         public byte[] encode(byte[] src) {
-            return Base64Impl.encode(src, mapping, padding);
+            var raw = Base64Impl.encode(src, mapping, padding);
+            if (lineLength <= 0 || raw.length <= lineLength) {
+                return raw;
+            }
+            var out = new java.io.ByteArrayOutputStream(raw.length + raw.length / lineLength * lineSeparator.length);
+            for (var i = 0; i < raw.length; i++) {
+                if (i > 0 && i % lineLength == 0) {
+                    out.write(lineSeparator, 0, lineSeparator.length);
+                }
+                out.write(raw[i]);
+            }
+            return out.toByteArray();
         }
 
         public String encodeToString(byte[] src) {
@@ -52,27 +86,39 @@ public final class TBase64 {
         }
 
         public Encoder withoutPadding() {
-            return new Encoder(mapping, false);
+            return new Encoder(mapping, false, lineLength, lineSeparator);
         }
     }
 
     public static Decoder getDecoder() {
-        return new Decoder(Base64Impl.reverse);
+        return new Decoder(Base64Impl.reverse, false);
     }
 
     public static Decoder getUrlDecoder() {
-        return new Decoder(Base64Impl.urlReverse);
+        return new Decoder(Base64Impl.urlReverse, false);
     }
 
     public static class Decoder {
         private final int[] mapping;
+        private final boolean mime;
 
-        private Decoder(int[] mapping) {
+        private Decoder(int[] mapping, boolean mime) {
             this.mapping = mapping;
+            this.mime = mime;
         }
 
         public byte[] decode(byte[] src) {
-            return Base64Impl.decode(src, mapping);
+            if (!mime) {
+                return Base64Impl.decode(src, mapping);
+            }
+            var filtered = new java.io.ByteArrayOutputStream(src.length);
+            for (var b : src) {
+                var c = b & 0xFF;
+                if (c == '=' || (c < mapping.length && mapping[c] >= 0)) {
+                    filtered.write(b);
+                }
+            }
+            return Base64Impl.decode(filtered.toByteArray(), mapping);
         }
 
         public byte[] decode(String src) {

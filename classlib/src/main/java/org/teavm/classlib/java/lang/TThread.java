@@ -207,6 +207,18 @@ public class TThread extends TObject implements TRunnable {
         return id;
     }
 
+    public long threadId() {
+        return id;
+    }
+
+    public State getState() {
+        return alive ? State.RUNNABLE : State.TERMINATED;
+    }
+
+    public enum State {
+        NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED
+    }
+
     public static boolean holdsLock(TObject obj) {
         return TObject.holdsLock(obj);
     }

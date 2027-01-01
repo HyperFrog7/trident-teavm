@@ -19,6 +19,18 @@ public class TInetSocketAddress extends TSocketAddress {
         this("0.0.0.0", port);
     }
 
+    public TInetSocketAddress(TInetAddress addr, int port) {
+        this(addr == null ? "0.0.0.0" : addr.getHostName(), port);
+    }
+
+    public String getHostName() {
+        return hostname;
+    }
+
+    public boolean isUnresolved() {
+        return false;
+    }
+
     public int getPort() {
         return port;
     }

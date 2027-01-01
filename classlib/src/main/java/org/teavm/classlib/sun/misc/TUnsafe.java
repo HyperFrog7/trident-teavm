@@ -78,6 +78,21 @@ public class TUnsafe {
     public int getAndSetInt(Object base, long offset, int value) { return 0; }
     public long getAndSetLong(Object base, long offset, long value) { return 0L; }
     public Object getAndSetObject(Object base, long offset, Object value) { return null; }
+    public void putOrderedObject(Object base, long offset, Object value) { }
+    public void putOrderedInt(Object base, long offset, int value) { }
+    public void putOrderedLong(Object base, long offset, long value) { }
+    public void putOrderedBoolean(Object base, long offset, boolean value) { }
+    public void putOrderedByte(Object base, long offset, byte value) { }
+    public void putOrderedShort(Object base, long offset, short value) { }
+    public void putOrderedChar(Object base, long offset, char value) { }
+    public void putOrderedFloat(Object base, long offset, float value) { }
+    public void putOrderedDouble(Object base, long offset, double value) { }
+    public boolean compareAndSetObject(Object base, long offset, Object expected, Object value) { return compareAndSwapObject(base, offset, expected, value); }
+    public boolean compareAndSetInt(Object base, long offset, int expected, int value) { return compareAndSwapInt(base, offset, expected, value); }
+    public boolean compareAndSetLong(Object base, long offset, long expected, long value) { return compareAndSwapLong(base, offset, expected, value); }
+    public boolean weakCompareAndSetObject(Object base, long offset, Object expected, Object value) { return compareAndSwapObject(base, offset, expected, value); }
+    public boolean weakCompareAndSetInt(Object base, long offset, int expected, int value) { return compareAndSwapInt(base, offset, expected, value); }
+    public boolean weakCompareAndSetLong(Object base, long offset, long expected, long value) { return compareAndSwapLong(base, offset, expected, value); }
     public void loadFence() { }
     public void storeFence() { }
     public void fullFence() { }
