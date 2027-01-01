@@ -258,6 +258,10 @@ public class TConcurrentHashMap<K, V> extends TAbstractMap<K, V>
         return x + 1;
     }
 
+    public TConcurrentHashMap(int capacity, float loadFactor, int concurrencyLevel) {
+        this(capacity, loadFactor);
+    }
+
     public TConcurrentHashMap(int capacity, float loadFactor) {
         if (capacity >= 0 && loadFactor > 0) {
             capacity = calculateCapacity(capacity);

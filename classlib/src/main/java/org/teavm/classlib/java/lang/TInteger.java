@@ -162,6 +162,35 @@ public class TInteger extends TNumber implements TComparable<TInteger> {
         return parseInt(s, 10);
     }
 
+    public static int parseUnsignedInt(String s) throws TNumberFormatException {
+        return parseUnsignedInt(s, 10);
+    }
+
+    public static int parseUnsignedInt(String s, int radix) throws TNumberFormatException {
+        if (s == null) {
+            throw new TNumberFormatException("String is null");
+        }
+        if (radix < TCharacter.MIN_RADIX || radix > TCharacter.MAX_RADIX) {
+            throw new TNumberFormatException("Illegal radix: " + radix);
+        }
+        if (s.isEmpty()) {
+            throw new TNumberFormatException("String is empty");
+        }
+        long value = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            int digit = TCharacter.digit(c, radix);
+            if (digit < 0) {
+                throw new TNumberFormatException("Invalid digit: " + c);
+            }
+            value = value * radix + digit;
+            if (value > 0xFFFFFFFFL) {
+                throw new TNumberFormatException("Value out of range");
+            }
+        }
+        return (int) value;
+    }
+
     public static TInteger valueOf(String s, int radix) throws TNumberFormatException {
         return valueOf(parseInt(s, radix));
     }

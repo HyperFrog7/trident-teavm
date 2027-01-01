@@ -149,6 +149,56 @@ public class TCharacter extends TObject implements TComparable<TCharacter> {
         return new String(new char[] { c });
     }
 
+    public static String toString(int codePoint) {
+        if (!isValidCodePoint(codePoint)) {
+            throw new IllegalArgumentException("Not a valid Unicode code point: " + codePoint);
+        }
+        if (isBmpCodePoint(codePoint)) {
+            return toString((char) codePoint);
+        }
+        char[] chars = new char[] {
+            highSurrogate(codePoint), lowSurrogate(codePoint)
+        };
+        return new String(chars);
+    }
+
+    public static int codePointOf(String name) {
+        if (name == null) {
+            throw new NullPointerException();
+        }
+        String key = name.trim().toUpperCase(java.util.Locale.ROOT);
+        int named = codePointByName(key);
+        if (named >= 0) {
+            return named;
+        }
+        throw new IllegalArgumentException("Unknown character name: " + name);
+    }
+
+    private static int codePointByName(String name) {
+        if (name.equals("NULL")) return 0;
+        if (name.equals("START OF HEADING")) return 1;
+        if (name.equals("SPACE")) return 0x20;
+        if (name.equals("LATIN CAPITAL LETTER A")) return 'A';
+        if (name.equals("LATIN CAPITAL LETTER Z")) return 'Z';
+        if (name.equals("LATIN SMALL LETTER A")) return 'a';
+        if (name.equals("LATIN SMALL LETTER Z")) return 'z';
+        if (name.startsWith("LATIN CAPITAL LETTER ") && name.length() == 22) return name.charAt(21);
+        if (name.startsWith("LATIN SMALL LETTER ") && name.length() == 20) return Character.toLowerCase(name.charAt(19));
+        if (name.startsWith("DIGIT ")) {
+            int value = namedDigitWord(name.substring(6));
+            if (value >= 0) return '0' + value;
+        }
+        return -1;
+    }
+
+    private static int namedDigitWord(String word) {
+        String[] words = {"ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"};
+        for (int i = 0; i < words.length; i++) {
+            if (words[i].equals(word)) return i;
+        }
+        return -1;
+    }
+
     public static boolean isValidCodePoint(int codePoint) {
         return codePoint >= 0 && codePoint <= MAX_CODE_POINT;
     }

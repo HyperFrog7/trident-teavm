@@ -47,6 +47,7 @@ import org.teavm.classlib.java.lang.reflect.TField;
 import org.teavm.classlib.java.lang.reflect.TMethod;
 import org.teavm.classlib.java.lang.reflect.TModifier;
 import org.teavm.classlib.java.lang.reflect.TType;
+import org.teavm.classlib.java.lang.reflect.TTypeVariable;
 import org.teavm.dependency.PluggableDependency;
 import org.teavm.interop.Address;
 import org.teavm.interop.DelegateTo;
@@ -779,6 +780,31 @@ public final class TClass<T> extends TObject implements TAnnotatedElement, TType
     @PluggableDependency(ClassGenerator.class)
     public TClass<? super T> getSuperclass() {
         return (TClass<? super T>) getClass(platformClass.getMetadata().getSuperclass());
+    }
+
+    public TType getGenericSuperclass() {
+        return getSuperclass();
+    }
+
+    public TType[] getGenericInterfaces() {
+        TClass<?>[] interfaces = getInterfaces();
+        TType[] result = new TType[interfaces.length];
+        for (int i = 0; i < interfaces.length; i++) {
+            result[i] = interfaces[i];
+        }
+        return result;
+    }
+
+    public boolean isAnonymousClass() {
+        return false;
+    }
+
+    public TTypeVariable<?>[] getTypeParameters() {
+        return new TTypeVariable<?>[0];
+    }
+
+    public TClass<?>[] getDeclaredClasses() throws TSecurityException {
+        return new TClass<?>[0];
     }
 
     @SuppressWarnings("unchecked")

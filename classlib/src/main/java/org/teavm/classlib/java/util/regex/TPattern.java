@@ -150,6 +150,14 @@ public final class TPattern implements Serializable {
         return new TMatcher(this, input);
     }
 
+    public java.util.function.Predicate<String> asPredicate() {
+        return input -> matcher(input).find();
+    }
+
+    public java.util.function.Predicate<String> asMatchPredicate() {
+        return input -> matcher(input).matches();
+    }
+
     /**
      * Splits the given input sequence around occurrences of the {@code Pattern}
      * . The function first determines all occurrences of the {@code Pattern}

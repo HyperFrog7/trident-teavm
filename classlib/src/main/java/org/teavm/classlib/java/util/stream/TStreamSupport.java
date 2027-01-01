@@ -20,6 +20,9 @@ import java.util.function.Supplier;
 import org.teavm.classlib.java.util.TSpliterator;
 import org.teavm.classlib.java.util.stream.impl.TStreamOverSpliterator;
 import org.teavm.classlib.java.util.stream.impl.TStreamOverSpliteratorSupplier;
+import org.teavm.classlib.java.util.stream.intimpl.TSpliteratorIntStreamImpl;
+import org.teavm.classlib.java.util.stream.longimpl.TSpliteratorLongStreamImpl;
+import org.teavm.classlib.java.util.stream.doubleimpl.TSpliteratorDoubleStreamImpl;
 
 public final class TStreamSupport {
     private TStreamSupport() {
@@ -31,5 +34,17 @@ public final class TStreamSupport {
 
     public static <T> TStream<T> stream(Supplier<Spliterator<T>> spliterator, int characteristics, boolean parallel) {
         return new TStreamOverSpliteratorSupplier<>(spliterator, characteristics);
+    }
+
+    public static TIntStream intStream(TSpliterator.OfInt spliterator, boolean parallel) {
+        return new TSpliteratorIntStreamImpl(spliterator);
+    }
+
+    public static TLongStream longStream(TSpliterator.OfLong spliterator, boolean parallel) {
+        return new TSpliteratorLongStreamImpl(spliterator);
+    }
+
+    public static TDoubleStream doubleStream(TSpliterator.OfDouble spliterator, boolean parallel) {
+        return new TSpliteratorDoubleStreamImpl(spliterator);
     }
 }

@@ -37,4 +37,5 @@ public interface TCharacterIterator extends Cloneable {
     char previous();
 
     char setIndex(int location);
+
 }

@@ -105,6 +105,38 @@ public class TLong extends TNumber implements TComparable<TLong> {
         return parseLong(s, 10);
     }
 
+    public static long parseUnsignedLong(String s) throws TNumberFormatException {
+        return parseUnsignedLong(s, 10);
+    }
+
+    public static long parseUnsignedLong(String s, int radix) throws TNumberFormatException {
+        if (s == null) {
+            throw new TNumberFormatException("String is null");
+        }
+        if (radix < TCharacter.MIN_RADIX || radix > TCharacter.MAX_RADIX) {
+            throw new TNumberFormatException("Illegal radix: " + radix);
+        }
+        if (s.isEmpty()) {
+            throw new TNumberFormatException("String is empty");
+        }
+        long result = 0;
+        long max = Long.divideUnsigned(-1L, radix);
+        long rem = Long.remainderUnsigned(-1L, radix);
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            int digit = TCharacter.digit(c, radix);
+            if (digit < 0) {
+                throw new TNumberFormatException("Invalid digit: " + c);
+            }
+            if (Long.compareUnsigned(result, max) > 0
+                    || (Long.compareUnsigned(result, max) == 0 && digit > rem)) {
+                throw new TNumberFormatException("Value out of range");
+            }
+            result = result * radix + digit;
+        }
+        return result;
+    }
+
     public static TLong valueOf(String s, int radix) throws TNumberFormatException {
         return valueOf(parseLong(s, radix));
     }

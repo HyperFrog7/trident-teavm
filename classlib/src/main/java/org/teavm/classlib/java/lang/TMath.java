@@ -108,6 +108,33 @@ public final class TMath extends TObject {
     @Unmanaged
     public static native double floor(double a);
 
+    public static float fma(float a, float b, float c) {
+        return (float) ((double) a * (double) b + (double) c);
+    }
+
+    public static double fma(double a, double b, double c) {
+        return a * b + c;
+    }
+
+    public static int powExact(int base, int exponent) {
+        if (exponent < 0) {
+            throw new ArithmeticException("Negative exponent");
+        }
+        int result = 1;
+        int b = base;
+        int e = exponent;
+        while (e > 0) {
+            if ((e & 1) != 0) {
+                result = Math.multiplyExact(result, b);
+            }
+            e >>= 1;
+            if (e > 0) {
+                b = Math.multiplyExact(b, b);
+            }
+        }
+        return result;
+    }
+
     public static double pow(double x, double y) {
         if (PlatformDetector.isWebAssembly()) {
             return WasmSupport.pow(x, y);

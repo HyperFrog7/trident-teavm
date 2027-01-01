@@ -273,6 +273,10 @@ public class TThread extends TObject implements TRunnable {
         return this.priority;
     }
 
+    public static void dumpStack() {
+        new Exception("Stack trace").printStackTrace();
+    }
+
     public TStackTraceElement[] getStackTrace() {
         return new TStackTraceElement[0];
     }

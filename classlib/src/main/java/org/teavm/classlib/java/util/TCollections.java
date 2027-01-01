@@ -558,6 +558,76 @@ public final class TCollections extends TObject {
         };
     }
 
+    public static <E> TSortedSet<E> unmodifiableSortedSet(TSortedSet<E> s) {
+        TObjects.requireNonNull(s);
+        return new TSortedSet<>() {
+            @Override public TComparator<? super E> comparator() { return s.comparator(); }
+            @Override public TSortedSet<E> subSet(E fromElement, E toElement) { return unmodifiableSortedSet(s.subSet(fromElement, toElement)); }
+            @Override public TSortedSet<E> headSet(E toElement) { return unmodifiableSortedSet(s.headSet(toElement)); }
+            @Override public TSortedSet<E> tailSet(E fromElement) { return unmodifiableSortedSet(s.tailSet(fromElement)); }
+            @Override public E first() { return s.first(); }
+            @Override public E last() { return s.last(); }
+            @Override public int size() { return s.size(); }
+            @Override public boolean isEmpty() { return s.isEmpty(); }
+            @Override public boolean contains(Object o) { return s.contains(o); }
+            @Override public TIterator<E> iterator() { return unmodifiableIterator(s.iterator()); }
+            @Override public Object[] toArray() { return s.toArray(); }
+            @Override public <T> T[] toArray(T[] a) { return s.toArray(a); }
+            @Override public boolean add(E e) { throw new TUnsupportedOperationException(); }
+            @Override public boolean remove(Object o) { throw new TUnsupportedOperationException(); }
+            @Override public boolean containsAll(TCollection<?> c) { return s.containsAll(c); }
+            @Override public boolean addAll(TCollection<? extends E> c) { throw new TUnsupportedOperationException(); }
+            @Override public boolean retainAll(TCollection<?> c) { throw new TUnsupportedOperationException(); }
+            @Override public boolean removeAll(TCollection<?> c) { throw new TUnsupportedOperationException(); }
+            @Override public void clear() { throw new TUnsupportedOperationException(); }
+        };
+    }
+
+    public static <K, V> TSortedMap<K, V> unmodifiableSortedMap(TSortedMap<K, V> m) {
+        TObjects.requireNonNull(m);
+        return new TSortedMap<>() {
+            @Override public TComparator<? super K> comparator() { return m.comparator(); }
+            @Override public TSortedMap<K, V> subMap(K fromKey, K toKey) { return unmodifiableSortedMap(m.subMap(fromKey, toKey)); }
+            @Override public TSortedMap<K, V> headMap(K toKey) { return unmodifiableSortedMap(m.headMap(toKey)); }
+            @Override public TSortedMap<K, V> tailMap(K fromKey) { return unmodifiableSortedMap(m.tailMap(fromKey)); }
+            @Override public K firstKey() { return m.firstKey(); }
+            @Override public K lastKey() { return m.lastKey(); }
+            @Override public int size() { return m.size(); }
+            @Override public boolean isEmpty() { return m.isEmpty(); }
+            @Override public boolean containsKey(Object key) { return m.containsKey(key); }
+            @Override public boolean containsValue(Object value) { return m.containsValue(value); }
+            @Override public V get(Object key) { return m.get(key); }
+            @Override public V put(K key, V value) { throw new TUnsupportedOperationException(); }
+            @Override public V remove(Object key) { throw new TUnsupportedOperationException(); }
+            @Override public void putAll(TMap<? extends K, ? extends V> map) { throw new TUnsupportedOperationException(); }
+            @Override public void clear() { throw new TUnsupportedOperationException(); }
+            @Override public TSet<K> keySet() { return unmodifiableSet(m.keySet()); }
+            @Override public TCollection<V> values() { return unmodifiableCollection(m.values()); }
+            @Override public TSet<Entry<K, V>> entrySet() { return unmodifiableMapEntrySet(m.entrySet()); }
+            @Override public TSequencedMap<K, V> reversed() { return this; }
+            @Override public TSequencedSet<K> sequencedKeySet() { return new SequencedSetView<>(unmodifiableSet(m.keySet())); }
+            @Override public TSequencedCollection<V> sequencedValues() { return new SequencedCollectionView<>(unmodifiableCollection(m.values())); }
+            @Override public TSequencedSet<Entry<K, V>> sequencedEntrySet() { return new SequencedSetView<>(unmodifiableMapEntrySet(m.entrySet())); }
+        };
+    }
+
+    private static final class SequencedSetView<E> extends TAbstractSet<E> implements TSequencedSet<E> {
+        private final TSet<E> set;
+        SequencedSetView(TSet<E> set) { this.set = set; }
+        @Override public TIterator<E> iterator() { return set.iterator(); }
+        @Override public int size() { return set.size(); }
+        @Override public TSequencedSet<E> reversed() { return this; }
+    }
+
+    private static final class SequencedCollectionView<E> extends TAbstractCollection<E>
+            implements TSequencedCollection<E> {
+        private final TCollection<E> collection;
+        SequencedCollectionView(TCollection<E> collection) { this.collection = collection; }
+        @Override public TIterator<E> iterator() { return collection.iterator(); }
+        @Override public int size() { return collection.size(); }
+        @Override public TSequencedCollection<E> reversed() { return this; }
+    }
+
     public static <T> TCollection<T> synchronizedCollection(TCollection<T> c) {
         return c;
     }

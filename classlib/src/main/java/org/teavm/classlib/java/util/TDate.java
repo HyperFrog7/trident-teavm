@@ -52,6 +52,14 @@ public class TDate implements TComparable<TDate> {
         this.value = date;
     }
 
+    public static TDate from(org.threeten.bp.Instant instant) {
+        return new TDate(instant.toEpochMilli());
+    }
+
+    public org.threeten.bp.Instant toInstant() {
+        return org.threeten.bp.Instant.ofEpochMilli(value);
+    }
+
     @Deprecated
     public TDate(int year, int month, int date) {
         this(year, month, date, 0, 0);

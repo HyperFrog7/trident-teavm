@@ -15,6 +15,10 @@
  */
 package org.teavm.classlib.java.lang;
 
+import org.teavm.classlib.java.net.TURL;
+import org.teavm.classlib.java.util.TEnumeration;
+import org.teavm.classlib.java.util.TNoSuchElementException;
+
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import org.teavm.backend.javascript.spi.InjectedBy;
@@ -63,6 +67,23 @@ public abstract class TClassLoader extends TObject {
 
     public static InputStream getSystemResourceAsStream(String name) {
         return getSystemClassLoader().getResourceAsStream(name);
+    }
+
+    public TClass<?> loadClass(TString name) throws TClassNotFoundException {
+        try {
+            return TClass.forName(name);
+        } catch (TClassNotFoundException throwable) {
+            throw throwable;
+        } catch (Throwable throwable) {
+            throw new TClassNotFoundException((String) (Object) name);
+        }
+    }
+
+    public TEnumeration<TURL> getResources(TString name) {
+        return new TEnumeration<>() {
+            @Override public boolean hasMoreElements() { return false; }
+            @Override public TURL nextElement() { throw new TNoSuchElementException(); }
+        };
     }
 
     @JSBody(params = "resource", script = "return resource !== null && resource !== void 0 ? resource : null;")

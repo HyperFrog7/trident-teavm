@@ -35,6 +35,7 @@ import org.teavm.classlib.java.nio.file.TPath;
 import org.teavm.classlib.java.nio.file.attribute.TBasicFileAttributes;
 import org.teavm.classlib.java.nio.file.attribute.TFileAttribute;
 import org.teavm.classlib.java.nio.file.impl.TDefaultFileSystemProvider;
+import org.teavm.classlib.java.nio.file.impl.TJarFileSystemProvider;
 
 public abstract class TFileSystemProvider {
     private static List<TFileSystemProvider> installedProviders;
@@ -121,6 +122,7 @@ public abstract class TFileSystemProvider {
         if (installedProviders == null) {
             var providers = new ArrayList<TFileSystemProvider>();
             providers.add(TDefaultFileSystemProvider.INSTANCE);
+            providers.add(TJarFileSystemProvider.INSTANCE);
             for (var provider : ServiceLoader.load(TFileSystemProvider.class)) {
                 providers.add(provider);
             }

@@ -15,6 +15,8 @@
  */
 package org.teavm.classlib.java.lang.reflect;
 
+import org.teavm.classlib.java.lang.reflect.TType;
+
 import org.teavm.classlib.impl.reflection.FieldReader;
 import org.teavm.classlib.impl.reflection.FieldWriter;
 import org.teavm.classlib.impl.reflection.Flags;
@@ -68,6 +70,10 @@ public class TField extends TAccessibleObject implements TMember {
     }
 
     public TClass<?> getType() {
+        return type;
+    }
+
+    public TType getGenericType() {
         return type;
     }
 

@@ -33,6 +33,7 @@
 package org.teavm.classlib.java.util;
 
 import java.util.Arrays;
+import java.util.Set;
 import org.teavm.classlib.impl.unicode.CLDRHelper;
 import org.teavm.classlib.java.io.TSerializable;
 import org.teavm.classlib.java.lang.TCloneable;
@@ -242,6 +243,66 @@ public final class TLocale implements TCloneable, TSerializable {
 
     public String getVariant() {
         return variantCode;
+    }
+
+    public String getScript() {
+        return "";
+    }
+
+    public String getExtension(char key) {
+        return "";
+    }
+
+    public Set<Character> getExtensionKeys() {
+        return java.util.Collections.emptySet();
+    }
+
+    public Set<String> getUnicodeLocaleAttributes() {
+        return java.util.Collections.emptySet();
+    }
+
+    public Set<String> getUnicodeLocaleKeys() {
+        return java.util.Collections.emptySet();
+    }
+
+    public String getUnicodeLocaleType(String key) {
+        return null;
+    }
+
+    public static TLocale forLanguageTag(String languageTag) {
+        if (languageTag == null) {
+            throw new NullPointerException();
+        }
+        if (languageTag.isEmpty() || "und".equalsIgnoreCase(languageTag)) {
+            return ROOT;
+        }
+        String[] parts = languageTag.split("-");
+        String language = parts.length > 0 ? parts[0].toLowerCase() : "";
+        String country = "";
+        String variant = "";
+        for (int i = 1; i < parts.length; i++) {
+            String part = parts[i];
+            if (part.length() == 1) {
+                break;
+            }
+            if (country.isEmpty() && part.length() == 2 && isAlpha(part)) {
+                country = part.toUpperCase();
+            } else if (variant.isEmpty() && !isAlpha(part)) {
+                variant = part;
+            } else if (variant.isEmpty() && part.length() >= 5) {
+                variant = part;
+            }
+        }
+        return new TLocale(language, country, variant);
+    }
+
+    private static boolean isAlpha(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            if (!Character.isLetter(value.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override

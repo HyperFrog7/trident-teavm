@@ -25,6 +25,7 @@ import org.teavm.runtime.fs.VirtualFileAccessor;
 public class TFileInputStream extends InputStream {
     private static final byte[] ONE_BYTE_BUFFER = new byte[1];
     private VirtualFileAccessor accessor;
+    private org.teavm.classlib.java.nio.channels.TFileChannel channel;
 
     public TFileInputStream(TFile file) throws FileNotFoundException {
         VirtualFile virtualFile = file.findVirtualFile();
@@ -96,6 +97,13 @@ public class TFileInputStream extends InputStream {
         byte[] buffer = ONE_BYTE_BUFFER;
         int read = accessor.read(buffer, 0, 1);
         return read != 0 ? buffer[0] : -1;
+    }
+
+    public org.teavm.classlib.java.nio.channels.TFileChannel getChannel() {
+        if (channel == null) {
+            channel = new org.teavm.classlib.java.nio.channels.TFileChannel();
+        }
+        return channel;
     }
 
     private void ensureOpened() throws IOException {
