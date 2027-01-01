@@ -418,13 +418,18 @@ public class TeaVM implements TeaVMHost, ServiceRepository {
             cancelled |= progressListener.progressReached(progress) != TeaVMProgressFeedback.CONTINUE;
             return !cancelled;
         });
+        long phaseStart = System.nanoTime();
         target.contributeDependencies(dependencyAnalyzer);
         dependencyAnalyzer.initDependencies();
         processEntryPoint();
         if (target.needsSystemArrayCopyOptimization()) {
             dependencyAnalyzer.addDependencyListener(new StdlibDependencyListener());
         }
+        System.out.println("[teavm-timing] dependencies init " + (System.nanoTime() - phaseStart) / 1000000 + " ms");
+        phaseStart = System.nanoTime();
         dependencyAnalyzer.processDependencies();
+        System.out.println("[teavm-timing] dependency analysis " + (System.nanoTime() - phaseStart) / 1000000
+                + " ms, classes=" + dependencyAnalyzer.getReachableClasses().size());
         if (wasCancelled() || !diagnostics.getSevereProblems().isEmpty()) {
             return;
         }
@@ -460,8 +465,10 @@ public class TeaVM implements TeaVMHost, ServiceRepository {
         if (wasCancelled()) {
             return;
         }
+        System.out.println("[teavm-timing] pipeline " + (System.nanoTime() - phaseStart) / 1000000 + " ms");
 
         // Render
+        phaseStart = System.nanoTime();
         try {
             if (!isLazy) {
                 compileProgressReportStart = 0;
@@ -471,6 +478,7 @@ public class TeaVM implements TeaVMHost, ServiceRepository {
         } catch (IOException e) {
             throw new RuntimeException("Error generating output files", e);
         }
+        System.out.println("[teavm-timing] emit " + (System.nanoTime() - phaseStart) / 1000000 + " ms");
     }
 
     private void initCompileProgress(int limit) {
@@ -488,17 +496,22 @@ public class TeaVM implements TeaVMHost, ServiceRepository {
             compileProgressLimit *= 2;
         }
 
+        long pipelineStart = System.nanoTime();
         var classSet = link(dependencyAnalyzer);
         writtenClasses = classSet;
         if (wasCancelled()) {
             return null;
         }
+        System.out.println("[teavm-timing] link " + (System.nanoTime() - pipelineStart) / 1000000 + " ms");
+        long stageStart = System.nanoTime();
 
         if (optimizationLevel != TeaVMOptimizationLevel.SIMPLE) {
             devirtualize(classSet);
             if (wasCancelled()) {
                 return null;
             }
+            System.out.println("[teavm-timing] devirtualize " + (System.nanoTime() - stageStart) / 1000000 + " ms");
+            stageStart = System.nanoTime();
 
             var classInitializerAnalysis = new ClassInitializerAnalysis(classSet,
                     dependencyAnalyzer.getClassHierarchy(), entryPoint);
@@ -510,6 +523,8 @@ public class TeaVM implements TeaVMHost, ServiceRepository {
             insertClassInit(classSet);
             classInitializerInfo = ClassInitializerInfo.EMPTY;
         }
+        System.out.println("[teavm-timing] class init " + (System.nanoTime() - stageStart) / 1000000 + " ms");
+        stageStart = System.nanoTime();
 
         dependencyAnalyzer.cleanupTypes();
 
@@ -523,20 +538,28 @@ public class TeaVM implements TeaVMHost, ServiceRepository {
                 }
             }
         }
+        System.out.println("[teavm-timing] before inlining " + (System.nanoTime() - stageStart) / 1000000 + " ms");
+        stageStart = System.nanoTime();
         inline(classSet);
         if (wasCancelled()) {
             return null;
         }
+        System.out.println("[teavm-timing] inline " + (System.nanoTime() - stageStart) / 1000000 + " ms");
+        stageStart = System.nanoTime();
 
         target.analyzeBeforeOptimizations(new ListableClassReaderSourceAdapter(
                 dependencyAnalyzer.getClassSource(),
                 new LinkedHashSet<>(dependencyAnalyzer.getReachableClasses())));
+        System.out.println("[teavm-timing] analyze before optimizations "
+                + (System.nanoTime() - stageStart) / 1000000 + " ms");
+        stageStart = System.nanoTime();
 
         // Optimize and allocate registers
         optimize(classSet);
         if (wasCancelled()) {
             return null;
         }
+        System.out.println("[teavm-timing] optimize " + (System.nanoTime() - stageStart) / 1000000 + " ms");
 
         return classSet;
     }

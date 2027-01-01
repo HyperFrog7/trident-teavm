@@ -28,6 +28,8 @@ public abstract class THttpURLConnection extends TURLConnection {
     private static boolean followRedirects = true;
     protected int chunkLength = -1;
     protected int fixedContentLength = -1;
+    private long fixedContentLengthLong = -1;
+    private java.net.Authenticator authenticator;
     private final static int DEFAULT_CHUNK_LENGTH = 1024;
 
     public final static int HTTP_ACCEPTED = 202;
@@ -130,6 +132,21 @@ public abstract class THttpURLConnection extends TURLConnection {
     @Override
     public long getHeaderFieldDate(String field, long defaultValue) {
         return super.getHeaderFieldDate(field, defaultValue);
+    }
+
+    public void setAuthenticator(java.net.Authenticator authenticator) {
+        this.authenticator = authenticator;
+    }
+
+    public void setFixedLengthStreamingMode(long contentLength) {
+        if (super.connected) {
+            throw new IllegalStateException();
+        }
+        if (0 < chunkLength) {
+            throw new IllegalStateException();
+        }
+        this.fixedContentLengthLong = contentLength;
+        this.fixedContentLength = contentLength > Integer.MAX_VALUE ? -1 : (int) contentLength;
     }
 
     public void setFixedLengthStreamingMode(int contentLength) {
