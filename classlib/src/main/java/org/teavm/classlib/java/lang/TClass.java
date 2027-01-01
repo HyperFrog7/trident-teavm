@@ -319,6 +319,15 @@ public final class TClass<T> extends TObject implements TAnnotatedElement, TType
         return Platform.getArrayItem(platformClass) != null;
     }
 
+    public boolean isRecord() {
+        TClass<?> superclass = getSuperclass();
+        return superclass != null && "java.lang.Record".equals(superclass.getName());
+    }
+
+    public boolean isHidden() {
+        return false;
+    }
+
     public boolean isEnum() {
         if (PlatformDetector.isWebAssemblyGC()) {
             return (getWasmGCFlags() & WasmGCClassFlags.ENUM) != 0;

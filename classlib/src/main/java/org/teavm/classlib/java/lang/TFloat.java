@@ -67,6 +67,22 @@ public class TFloat extends TNumber implements TComparable<TFloat> {
         return value;
     }
 
+    public static float sum(float a, float b) {
+        return a + b;
+    }
+
+    public static float max(float a, float b) {
+        if (a != a) return b;
+        if (b != b) return a;
+        return a >= b ? a : b;
+    }
+
+    public static float min(float a, float b) {
+        if (a != a) return b;
+        if (b != b) return a;
+        return a <= b ? a : b;
+    }
+
     public static TFloat valueOf(float d) {
         return new TFloat(d);
     }
