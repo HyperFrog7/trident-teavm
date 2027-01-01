@@ -77,6 +77,13 @@ public abstract class TClassLoader extends TObject {
         return null;
     }
 
+    public static TEnumeration<java.net.URL> getSystemResources(String name) throws java.io.IOException {
+        return new TEnumeration<>() {
+            @Override public boolean hasMoreElements() { return false; }
+            @Override public java.net.URL nextElement() { throw new TNoSuchElementException(); }
+        };
+    }
+
     public TClass<?> loadClass(TString name) throws TClassNotFoundException {
         try {
             return TClass.forName(name);

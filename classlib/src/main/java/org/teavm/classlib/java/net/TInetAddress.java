@@ -42,6 +42,8 @@ public class TInetAddress implements java.io.Serializable {
     }
     public byte[] getAddress() { return address.clone(); }
     public boolean isLoopbackAddress() { return true; }
+    public boolean isLinkLocalAddress() { return false; }
+    public boolean isSiteLocalAddress() { return false; }
     public boolean isAnyLocalAddress() { return false; }
     public boolean isMulticastAddress() { return false; }
     @Override public int hashCode() { return java.util.Arrays.hashCode(address); }

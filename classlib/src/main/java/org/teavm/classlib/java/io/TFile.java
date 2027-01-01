@@ -103,6 +103,11 @@ public class TFile implements Serializable, Comparable<TFile> {
         return virtualFile != null && virtualFile.canRead();
     }
 
+    public boolean canExecute() {
+        VirtualFile virtualFile = findVirtualFile();
+        return virtualFile != null && virtualFile.isFile();
+    }
+
     public boolean canWrite() {
         VirtualFile virtualFile = findVirtualFile();
         return virtualFile != null && virtualFile.canWrite();

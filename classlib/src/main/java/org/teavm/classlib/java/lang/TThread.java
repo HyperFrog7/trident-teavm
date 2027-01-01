@@ -62,6 +62,10 @@ public class TThread extends TObject implements TRunnable {
         id = nextId++;
     }
 
+    public TThread(TThreadGroup group, TRunnable target, String name) {
+        this(target, name);
+    }
+
     public void start() {
         if (PlatformDetector.isLowLevel() || PlatformDetector.isWebAssemblyGC()) {
             boolean daemon = this.daemon;
@@ -225,6 +229,13 @@ public class TThread extends TObject implements TRunnable {
 
     @Async
     public static native void sleep(long millis) throws TInterruptedException;
+
+    public static void sleep(java.time.Duration duration) throws TInterruptedException {
+        long millis = duration.toMillis();
+        if (millis > 0) {
+            sleep(millis);
+        }
+    }
 
     private static void sleep(long millis, AsyncCallback<Void> callback) {
         TThread current = currentThread();

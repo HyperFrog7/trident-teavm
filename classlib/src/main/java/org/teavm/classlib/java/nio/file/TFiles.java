@@ -609,4 +609,9 @@ public final class TFiles {
     public static TPath setLastModifiedTime(TPath path, TFileTime time) throws IOException {
         return path;
     }
+
+    public static <V extends java.nio.file.attribute.FileAttributeView> V getFileAttributeView(TPath path,
+            Class<V> type, TLinkOption... options) {
+        return null;
+    }
 }

@@ -57,6 +57,14 @@ public final class TChannels {
         };
     }
 
+    public static java.io.Writer newWriter(TWritableByteChannel ch, java.nio.charset.Charset charset) {
+        return new java.io.OutputStreamWriter(newOutputStream(ch), charset);
+    }
+
+    public static java.io.Writer newWriter(TWritableByteChannel ch, String charsetName) throws java.io.UnsupportedEncodingException {
+        return new java.io.OutputStreamWriter(newOutputStream(ch), charsetName);
+    }
+
     public static OutputStream newOutputStream(TWritableByteChannel ch) {
         return new OutputStream() {
             @Override public void write(int b) throws IOException {
