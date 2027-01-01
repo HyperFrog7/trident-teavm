@@ -70,7 +70,7 @@ class TIntBufferNative extends TIntBufferImpl implements TArrayBufferViewProvide
         if (array == null) {
             throw new UnsupportedOperationException();
         }
-        return (int) (address.diff(Address.ofData(array)) / 4);
+        return 0;
     }
 
     @Override
@@ -176,10 +176,10 @@ class TIntBufferNative extends TIntBufferImpl implements TArrayBufferViewProvide
     }
 
     void copy(int[] from, int fromOffset, Address to, int count) {
-        TByteBufferNative.copy(Address.ofData(from).add(fromOffset * 4), to, count * 4);
+        throw new UnsupportedOperationException();
     }
 
     void copy(Address from, int[] to, int toOffset, int count) {
-        TByteBufferNative.copy(from, Address.ofData(to).add(toOffset * 4), count * 4);
+        throw new UnsupportedOperationException();
     }
 }

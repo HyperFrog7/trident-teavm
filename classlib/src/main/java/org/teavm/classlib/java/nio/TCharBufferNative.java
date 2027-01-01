@@ -69,7 +69,7 @@ class TCharBufferNative extends TCharBufferImpl implements TArrayBufferViewProvi
         if (array == null) {
             throw new UnsupportedOperationException();
         }
-        return (int) (address.diff(Address.ofData(array)) / 2);
+        return 0;
     }
 
     @Override
@@ -190,10 +190,10 @@ class TCharBufferNative extends TCharBufferImpl implements TArrayBufferViewProvi
     }
 
     void copy(char[] from, int fromOffset, Address to, int count) {
-        TByteBufferNative.copy(Address.ofData(from).add(fromOffset * 2), to, count * 2);
+        throw new UnsupportedOperationException();
     }
 
     void copy(Address from, char[] to, int toOffset, int count) {
-        TByteBufferNative.copy(from, Address.ofData(to).add(toOffset * 2), count * 2);
+        throw new UnsupportedOperationException();
     }
 }

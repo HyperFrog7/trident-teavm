@@ -70,7 +70,7 @@ class TLongBufferNative extends TLongBufferImpl implements TArrayBufferViewProvi
         if (array == null) {
             throw new UnsupportedOperationException();
         }
-        return (int) (address.diff(Address.ofData(array)) / 8);
+        return 0;
     }
 
     @Override
@@ -175,10 +175,10 @@ class TLongBufferNative extends TLongBufferImpl implements TArrayBufferViewProvi
     }
 
     void copy(long[] from, int fromOffset, Address to, int count) {
-        TByteBufferNative.copy(Address.ofData(from).add(fromOffset * 8), to, count * 8);
+        throw new UnsupportedOperationException();
     }
 
     void copy(Address from, long[] to, int toOffset, int count) {
-        TByteBufferNative.copy(from, Address.ofData(to).add(toOffset * 8), count * 8);
+        throw new UnsupportedOperationException();
     }
 }

@@ -551,11 +551,17 @@ class TByteBufferNative extends TByteBuffer implements TArrayBufferViewProvider,
     }
 
     void copy(byte[] from, int fromOffset, Address to, int count) {
-        copy(Address.ofData(from).add(fromOffset), to, count);
+        for (int i = 0; i < count; ++i) {
+            to.putByte(from[fromOffset + i]);
+            to = to.add(1);
+        }
     }
 
     void copy(Address from, byte[] to, int toOffset, int count) {
-        copy(from, Address.ofData(to).add(toOffset), count);
+        for (int i = 0; i < count; ++i) {
+            to[toOffset + i] = from.getByte();
+            from = from.add(1);
+        }
     }
 
     static void copy(Address from, Address to, int count) {
