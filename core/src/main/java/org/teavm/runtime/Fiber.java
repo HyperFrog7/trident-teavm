@@ -15,7 +15,6 @@
  */
 package org.teavm.runtime;
 
-import java.util.Arrays;
 import org.teavm.interop.AsyncCallback;
 import org.teavm.interop.StaticInit;
 import org.teavm.interop.Unmanaged;
@@ -43,8 +42,12 @@ public class Fiber {
     private Throwable exception;
     private boolean isPendingResume;
     private boolean daemon;
+    private int pendingCallCount;
 
     private static Fiber current;
+    // wasm-gc fix: placeholder fiber returned by current() when no real fiber is
+    // active (module initializer / eager <clinit>, before Fiber.startMain). See current().
+    private static Fiber outsideFiber;
     private static PendingCall lastPendingCall;
 
     private Fiber(FiberRunner runner, boolean daemon) {
@@ -56,7 +59,15 @@ public class Fiber {
         if (intValues == null) {
             intValues = new int[4];
         } else if (intTop + 1 == intValues.length) {
-            intValues = Arrays.copyOf(intValues, intValues.length * 3 / 2);
+            // Do not call Arrays.copyOf here. In a large Wasm-GC graph TeaVM can
+            // coroutine-transform that method; its prologue then saves state by
+            // calling reversePush(), which re-enters this already-full stack and
+            // recurses until the browser's Wasm call stack overflows.
+            int[] grown = new int[intValues.length * 3 / 2];
+            for (int i = 0; i < intValues.length; ++i) {
+                grown[i] = intValues[i];
+            }
+            intValues = grown;
         }
         intValues[intTop++] = value;
     }
@@ -65,7 +76,11 @@ public class Fiber {
         if (longValues == null) {
             longValues = new long[4];
         } else if (longTop + 1 == longValues.length) {
-            longValues = Arrays.copyOf(longValues, longValues.length * 3 / 2);
+            long[] grown = new long[longValues.length * 3 / 2];
+            for (int i = 0; i < longValues.length; ++i) {
+                grown[i] = longValues[i];
+            }
+            longValues = grown;
         }
         longValues[longTop++] = value;
     }
@@ -74,7 +89,11 @@ public class Fiber {
         if (floatValues == null) {
             floatValues = new float[4];
         } else if (floatTop + 1 == floatValues.length) {
-            floatValues = Arrays.copyOf(floatValues, floatValues.length * 3 / 2);
+            float[] grown = new float[floatValues.length * 3 / 2];
+            for (int i = 0; i < floatValues.length; ++i) {
+                grown[i] = floatValues[i];
+            }
+            floatValues = grown;
         }
         floatValues[floatTop++] = value;
     }
@@ -83,7 +102,11 @@ public class Fiber {
         if (doubleValues == null) {
             doubleValues = new double[4];
         } else if (doubleTop + 1 == doubleValues.length) {
-            doubleValues = Arrays.copyOf(doubleValues, doubleValues.length * 3 / 2);
+            double[] grown = new double[doubleValues.length * 3 / 2];
+            for (int i = 0; i < doubleValues.length; ++i) {
+                grown[i] = doubleValues[i];
+            }
+            doubleValues = grown;
         }
         doubleValues[doubleTop++] = value;
     }
@@ -92,7 +115,11 @@ public class Fiber {
         if (objectValues == null) {
             objectValues = new Object[4];
         } else if (objectTop + 1 == objectValues.length) {
-            objectValues = Arrays.copyOf(objectValues, objectValues.length * 3 / 2);
+            Object[] grown = new Object[objectValues.length * 3 / 2];
+            for (int i = 0; i < objectValues.length; ++i) {
+                grown[i] = objectValues[i];
+            }
+            objectValues = grown;
         }
         objectValues[objectTop++] = value;
     }
@@ -164,7 +191,29 @@ public class Fiber {
 
     @Unmanaged
     public static Fiber current() {
-        return current;
+        var c = current;
+        if (c != null) {
+            return c;
+        }
+        // wasm-gc fix: called OUTSIDE any active fiber. In wasm-gc this happens
+        // when a coroutine-transformed (async) method is invoked from the MODULE INITIALIZER / an eager
+        // <clinit> -- before Fiber.startMain() installs the main fiber, so `current` is still null.
+        // In the full client, org.teavm.jso.impl.wasmgc.WasmGCJSRuntime.stringToJs is made async by a
+        // synchronized method reachable on its exception paths (WasmGCSupport.npe/aiiobe ->
+        // Throwable.decorateException -> ... a monitor in a client exception subclass), and the string-
+        // constant pool init calls it during module start. Stock current() returned null, so the async
+        // prologue's Fiber.current().isResuming() dereferenced null -> "dereferencing a null pointer".
+        // Return a placeholder fiber instead: its state is STATE_RUNNING (0) so isResuming()==false and
+        // the async method runs its body synchronously. Init-time async calls never reach a real
+        // suspension point (their suspending edges are dead error paths), so this fiber is only read,
+        // never suspended/resumed. `current` itself is left null (unchanged), and start() saves/restores
+        // `current` around real fibers, so nothing else is perturbed.
+        c = outsideFiber;
+        if (c == null) {
+            c = new Fiber(null, true);
+            outsideFiber = c;
+        }
+        return c;
     }
 
     @Unmanaged
@@ -176,6 +225,7 @@ public class Fiber {
     public boolean isResuming() {
         return state == STATE_RESUMING;
     }
+
 
     @Unmanaged
     public static boolean getBoolean(Object v) {
@@ -227,16 +277,57 @@ public class Fiber {
             }
             return fiber.result;
         }
-        PendingCall pendingCall = new PendingCall(call, lastPendingCall);
+        if (fiber.pendingCallCount == 0) {
+            fiber.repairStaleStack();
+        }
+        PendingCall pendingCall = new PendingCall(call, lastPendingCall, fiber);
         if (lastPendingCall != null) {
             lastPendingCall.next = pendingCall;
         }
         lastPendingCall = pendingCall;
+        ++fiber.pendingCallCount;
 
-        fiber.state = STATE_SUSPENDING;
+        // wasm-gc fix: run the paired async body (call.run) with the fiber in
+        // RUNNING state, NOT SUSPENDING. The paired body of an @Async method runs SYNCHRONOUSLY here.
+        // At Bootstrap scale TeaVM's wasm-gc coroutine transform can mark that paired body async when
+        // it contains a virtual call whose method-family has an async override somewhere in the graph
+        // (e.g. a String concatenation compiles to a virtual toString(), and some reachable class's
+        // toString() is async -> the whole toString() family is "async-split" -> every toString() call
+        // site becomes a coroutine suspension point). A coroutine-transformed method performs an
+        // isSuspending() check after each such call site. If the fiber were already SUSPENDING (as the
+        // stock code sets it before call.run), that check reads the OUTER suspension's state and the
+        // paired body SPURIOUSLY UNWINDS before it can schedule the real resume (e.g. Window.setTimeout)
+        // -> no resume is ever scheduled -> permanent hang (first real @Async suspend never completes).
+        // Keeping the fiber RUNNING lets those synchronously-completing call sites see isSuspending()==
+        // false and fall through, so the paired body runs to completion and schedules its resume. We
+        // mark the fiber SUSPENDING only AFTER the body returns, and only if it left the fiber RUNNING
+        // (i.e. it ran synchronously). If the body genuinely suspended on a nested async it already left
+        // the fiber SUSPENDING, and if it resumed synchronously it left RESUMING; in both cases we must
+        // not clobber that state. (For a synchronously-completing async body, complete() has already set
+        // isPendingResume, so the SUSPENDING we set here makes the caller unwind and start() bounce.)
+        fiber.state = STATE_RUNNING;
         pendingCall.callback = new AsyncCallbackImpl(pendingCall, javaThread, fiber);
         call.run(pendingCall.callback);
+        if (fiber.state == STATE_RUNNING) {
+            fiber.state = STATE_SUSPENDING;
+        }
         return null;
+    }
+
+    private void repairStaleStack() {
+        if (intTop == 0 && longTop == 0 && floatTop == 0 && doubleTop == 0 && objectTop == 0) {
+            return;
+        }
+        intValues = null;
+        intTop = 0;
+        longValues = null;
+        longTop = 0;
+        floatValues = null;
+        floatTop = 0;
+        doubleValues = null;
+        doubleTop = 0;
+        objectValues = null;
+        objectTop = 0;
     }
 
     static class AsyncCallbackImpl implements AsyncCallback<Object> {
@@ -285,6 +376,7 @@ public class Fiber {
         }
 
         private void removePendingCall() {
+            Fiber owner = pendingCall.owner;
             if (pendingCall.previous != null) {
                 pendingCall.previous.next = pendingCall.next;
             }
@@ -295,6 +387,7 @@ public class Fiber {
                 lastPendingCall = pendingCall.previous;
             }
             pendingCall = null;
+            --owner.pendingCallCount;
         }
     }
 
@@ -345,11 +438,13 @@ public class Fiber {
         PendingCall next;
         PendingCall previous;
         AsyncCallbackImpl callback;
+        Fiber owner;
 
-        PendingCall(AsyncCall value, PendingCall previous) {
+        PendingCall(AsyncCall value, PendingCall previous, Fiber owner) {
             this.value = value;
             this.next = null;
             this.previous = previous;
+            this.owner = owner;
         }
     }
 

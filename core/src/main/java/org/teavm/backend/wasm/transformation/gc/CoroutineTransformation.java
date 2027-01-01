@@ -132,10 +132,14 @@ public class CoroutineTransformation {
     private List<WasmExpression> generateEpilogue(WasmLocal fiberLocal, WasmLocal stateLocal,
             List<WasmLocal> locals, WasmType returnType) {
         var epilogue = new ArrayList<WasmExpression>();
+        var saveCond = new WasmConditional(new WasmCall(coroutineFunctions.isSuspending(),
+                new WasmGetLocal(fiberLocal)));
+        epilogue.add(saveCond);
+        var saveBody = saveCond.getThenBlock().getBody();
         for (var local : locals) {
-            epilogue.add(coroutineFunctions.saveValue(local.getType(), fiberLocal, new WasmGetLocal(local)));
+            saveBody.add(coroutineFunctions.saveValue(local.getType(), fiberLocal, new WasmGetLocal(local)));
         }
-        epilogue.add(new WasmCall(coroutineFunctions.pushInt(), new WasmGetLocal(stateLocal),
+        saveBody.add(new WasmCall(coroutineFunctions.pushInt(), new WasmGetLocal(stateLocal),
                 new WasmGetLocal(fiberLocal)));
 
         if (returnType != null) {
