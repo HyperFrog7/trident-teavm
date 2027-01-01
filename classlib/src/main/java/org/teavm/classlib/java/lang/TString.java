@@ -109,6 +109,22 @@ public class TString extends TObject implements TSerializable, TComparable<TStri
         initWithBytes(bytes, 0, bytes.length, charset);
     }
 
+    @Deprecated
+    public TString(byte[] ascii, int hibyte) {
+        this(ascii, hibyte, 0, ascii.length);
+    }
+
+    @Deprecated
+    public TString(byte[] ascii, int hibyte, int offset, int count) {
+        Objects.checkFromIndexSize(offset, count, ascii.length);
+        char[] characters = new char[count];
+        int high = hibyte << 8;
+        for (int i = 0; i < count; ++i) {
+            characters[i] = (char) (high | (ascii[offset + i] & 0xff));
+        }
+        takeCharArray(characters);
+    }
+
     public TString(int[] codePoints, int offset, int count) {
         var characters = new char[count * 2];
         int charCount = 0;

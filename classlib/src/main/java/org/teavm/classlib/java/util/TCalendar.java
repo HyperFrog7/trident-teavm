@@ -328,6 +328,10 @@ public abstract class TCalendar implements TSerializable, TCloneable, TComparabl
 
     abstract public int getGreatestMinimum(int field);
 
+    public String getCalendarType() {
+        return "gregory";
+    }
+
     public static TCalendar getInstance() {
         return new TGregorianCalendar();
     }

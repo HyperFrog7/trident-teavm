@@ -96,6 +96,25 @@ public class TInflater implements TAutoCloseable {
         return inflate(buf, 0, buf.length);
     }
 
+    public int inflate(java.nio.ByteBuffer buf) throws TDataFormatException {
+        if (buf == null) {
+            throw new NullPointerException();
+        }
+        if (buf.isReadOnly()) {
+            throw new java.nio.ReadOnlyBufferException();
+        }
+        if (buf.hasArray()) {
+            int position = buf.position();
+            int count = inflate(buf.array(), position + buf.arrayOffset(), buf.remaining());
+            buf.position(position + count);
+            return count;
+        }
+        byte[] tmp = new byte[buf.remaining()];
+        int count = inflate(tmp, 0, tmp.length);
+        buf.put(tmp, 0, count);
+        return count;
+    }
+
     public int inflate(byte[] buf, int off, int nbytes) throws TDataFormatException {
         // avoid int overflow, check null buf
         if (off > buf.length || nbytes < 0 || off < 0 || buf.length - off < nbytes) {
@@ -175,6 +194,22 @@ public class TInflater implements TAutoCloseable {
     }
     public void setInput(byte[] buf) {
         setInput(buf, 0, buf.length);
+    }
+
+    public void setInput(java.nio.ByteBuffer buf) {
+        if (buf == null) {
+            throw new NullPointerException();
+        }
+        if (buf.hasArray()) {
+            int position = buf.position();
+            int count = buf.remaining();
+            setInput(buf.array(), position + buf.arrayOffset(), count);
+            buf.position(position + count);
+            return;
+        }
+        byte[] bytes = new byte[buf.remaining()];
+        buf.get(bytes);
+        setInput(bytes);
     }
 
     public void setInput(byte[] buf, int off, int nbytes) {

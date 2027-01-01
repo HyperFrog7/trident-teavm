@@ -79,6 +79,16 @@ public class TFileChannel implements TSeekableByteChannel, TReadableByteChannel,
         return total;
     }
 
+    public long transferTo(long position, long count, java.nio.channels.WritableByteChannel target)
+            throws IOException {
+        return 0L;
+    }
+
+    public long transferFrom(java.nio.channels.ReadableByteChannel src, long position, long count)
+            throws IOException {
+        return 0L;
+    }
+
     @Override
     public TFileChannel truncate(long size) throws IOException {
         return this;

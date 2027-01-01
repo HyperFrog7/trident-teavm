@@ -84,6 +84,17 @@ public interface TPath extends Comparable<TPath>, Iterable<TPath> {
 
     TPath toRealPath(TLinkOption... options) throws IOException;
 
+    default java.nio.file.WatchKey register(java.nio.file.WatchService watcher,
+            java.nio.file.WatchEvent.Kind<?>... events) throws IOException {
+        return register(watcher, events, new java.nio.file.WatchEvent.Modifier[0]);
+    }
+
+    default java.nio.file.WatchKey register(java.nio.file.WatchService watcher,
+            java.nio.file.WatchEvent.Kind<?>[] events,
+            java.nio.file.WatchEvent.Modifier... modifiers) throws IOException {
+        return null;
+    }
+
     @Override
     int compareTo(TPath o);
 

@@ -133,6 +133,10 @@ public class TScanner implements Iterator<String>, Closeable {
         return Boolean.parseBoolean(nextToken());
     }
 
+    public TScanner useLocale(java.util.Locale locale) {
+        return this;
+    }
+
     public void close() {
     }
 

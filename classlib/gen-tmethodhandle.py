@@ -16,6 +16,7 @@ METHODS = [
     ("isVarargsCollector", "()Z"),
     ("invokeWithArguments", "([Ljava/lang/Object;)Ljava/lang/Object;"),
     ("invokeWithArguments", "(Ljava/util/List;)Ljava/lang/Object;"),
+    ("invoke", "()Ljava/lang/Object;"),
     ("invoke", "(J)V"),
     ("invoke", "([Ljava/lang/Object;)Ljava/lang/Object;"),
     ("invokeExact", "()V"),
@@ -31,6 +32,12 @@ METHODS = [
     ("invokeExact", "(Ljava/nio/ByteBuffer;I[BII)Ljava/nio/ByteBuffer;"),
     ("invokeExact", "(Ljava/nio/Buffer;)J"),
     ("invokeExact", "(Ljava/lang/Class;I)Ljava/lang/Object;"),
+    ("invokeExact", "(Ljava/lang/Class;)Z"),
+    ("invokeExact", "(Ljava/lang/Thread;)Z"),
+    ("invokeExact", "(Ljava/lang/Class;Ljava/nio/ByteOrder;)Ljava/lang/invoke/VarHandle;"),
+    ("invokeExact", "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/invoke/VarHandle;"),
+    ("invokeExact", "(Ljava/lang/Class;Ljava/lang/invoke/MethodHandles$Lookup;)Ljava/lang/invoke/MethodHandles$Lookup;"),
+    ("invokeExact", "(Ljava/util/zip/Checksum;Ljava/nio/ByteBuffer;)V"),
 ]
 
 class CP:

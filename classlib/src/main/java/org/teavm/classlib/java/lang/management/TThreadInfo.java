@@ -13,5 +13,8 @@ public class TThreadInfo {
 
     public long getThreadId() { return threadId; }
     public String getThreadName() { return threadName; }
+    public Thread.State getThreadState() { return Thread.State.RUNNABLE; }
+    public boolean isDaemon() { return false; }
+    public StackTraceElement[] getStackTrace() { return new StackTraceElement[0]; }
     public String toString() { return info; }
 }
