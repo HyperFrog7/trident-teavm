@@ -77,6 +77,38 @@ public class AllFieldsReflectionSupplier implements ReflectionSupplier {
         FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.varhandle.unpadded.MpscVarHandleUnpaddedArrayQueueConsumerIndexField", set("consumerIndex"));
         FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.varhandle.unpadded.MpscVarHandleUnpaddedArrayQueueProducerIndexField", set("producerIndex"));
         FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.varhandle.unpadded.MpscVarHandleUnpaddedArrayQueueProducerLimitField", set("producerLimit"));
+        FIELDS.put("io.netty.buffer.AdaptivePoolingAllocator$Magazine", set("nextInLine"));
+        FIELDS.put("io.netty.buffer.AdaptivePoolingAllocator$SizeClassedChunk", set("state"));
+        FIELDS.put("io.netty.channel.AbstractChannelHandlerContext", set("handlerState"));
+        FIELDS.put("io.netty.channel.ChannelOutboundBuffer", set("totalPendingSize", "unwritable"));
+        FIELDS.put("io.netty.channel.DefaultChannelConfig", set("autoRead", "writeBufferWaterMark"));
+        FIELDS.put("io.netty.channel.DefaultChannelPipeline", set("estimatorHandle"));
+        FIELDS.put("io.netty.channel.local.LocalChannel", set("finishReadFuture", "state"));
+        FIELDS.put("io.netty.util.DefaultAttributeMap", set("attributes"));
+        FIELDS.put("io.netty.util.DefaultAttributeMap$DefaultAttribute", set("attributeMap"));
+        FIELDS.put("io.netty.util.HashedWheelTimer", set("workerState"));
+        FIELDS.put("io.netty.util.HashedWheelTimer$HashedWheelTimeout", set("state"));
+        FIELDS.put("io.netty.util.Recycler$DefaultHandle", set("state"));
+        FIELDS.put("io.netty.util.ResourceLeakDetector$DefaultResourceLeak", set("head", "droppedRecords"));
+        FIELDS.put("io.netty.util.concurrent.ConcurrentSkipListIntObjMultimap", set("head"));
+        FIELDS.put("io.netty.util.concurrent.ConcurrentSkipListIntObjMultimap$Node", set("next", "val"));
+        FIELDS.put("io.netty.util.concurrent.ConcurrentSkipListIntObjMultimap$Index", set("right"));
+        FIELDS.put("io.netty.util.concurrent.DefaultPromise", set("result"));
+        FIELDS.put("io.netty.util.concurrent.MpscIntQueue$MpscAtomicIntegerArrayQueue", set("producerIndex", "producerLimit", "consumerIndex"));
+        FIELDS.put("io.netty.util.concurrent.SingleThreadEventExecutor", set("state", "threadProperties", "accumulatedActiveTimeNanos", "consecutiveIdleCycles", "consecutiveBusyCycles"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.BaseLinkedAtomicQueueConsumerNodeRef", set("consumerNode"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.BaseLinkedAtomicQueueProducerNodeRef", set("producerNode"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.BaseMpscLinkedAtomicArrayQueueColdProducerFields", set("producerLimit"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.BaseMpscLinkedAtomicArrayQueueConsumerFields", set("consumerIndex"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.BaseMpscLinkedAtomicArrayQueueProducerFields", set("producerIndex"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.MpmcAtomicArrayQueueConsumerIndexField", set("consumerIndex"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.MpmcAtomicArrayQueueProducerIndexField", set("producerIndex"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.MpscAtomicArrayQueueConsumerIndexField", set("consumerIndex"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.MpscAtomicArrayQueueProducerIndexField", set("producerIndex"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.MpscAtomicArrayQueueProducerLimitField", set("producerLimit"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.unpadded.MpscAtomicUnpaddedArrayQueueConsumerIndexField", set("consumerIndex"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.unpadded.MpscAtomicUnpaddedArrayQueueProducerIndexField", set("producerIndex"));
+        FIELDS.put("io.netty.util.internal.shaded.org.jctools.queues.atomic.unpadded.MpscAtomicUnpaddedArrayQueueProducerLimitField", set("producerLimit"));
     }
 
     @Override
