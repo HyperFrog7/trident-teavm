@@ -91,6 +91,27 @@ public class LambdaMetafactorySubstitutor implements BootstrapMethodSubstitutor 
         int capturedVarCount = callSite.getCalledMethod().parameterCount();
         MethodHolder ctor = createConstructor(hierarchy, implementor,
                 Arrays.copyOfRange(invokedType, 0, capturedVarCount), callerPe.getCurrentLocation());
+        String singletonField = null;
+        if (capturedVarCount == 0) {
+            // Non-capturing lambdas are singletons on the JVM for a given call site.
+            // Libraries such as Brigadier compare default requirement lambdas by identity.
+            singletonField = "INSTANCE";
+            FieldHolder singleton = new FieldHolder(singletonField);
+            singleton.setType(ValueType.object(implementor.getName()));
+            singleton.setLevel(AccessLevel.PRIVATE);
+            singleton.getModifiers().add(ElementModifier.STATIC);
+            singleton.getModifiers().add(ElementModifier.FINAL);
+            implementor.addField(singleton);
+
+            MethodHolder initializer = new MethodHolder("<clinit>", ValueType.VOID);
+            initializer.setLevel(AccessLevel.PRIVATE);
+            initializer.getModifiers().add(ElementModifier.STATIC);
+            ProgramEmitter initPe = ProgramEmitter.create(initializer, hierarchy);
+            initPe.setCurrentLocation(callerPe.getCurrentLocation());
+            initPe.setField(implementor.getName(), singletonField, initPe.construct(implementor.getName()));
+            initPe.exit();
+            implementor.addMethod(initializer);
+        }
         createBridge(hierarchy, implementor, callSite.getCalledMethod().getName(), instantiatedMethodType,
                 samMethodType, callerPe.getCurrentLocation());
 
@@ -176,6 +197,9 @@ public class LambdaMetafactorySubstitutor implements BootstrapMethodSubstitutor 
         callSite.getAgent().getIncrementalCache().addDependencies(implementor.getName(),
                 dependencies.toArray(new String[0]));
 
+        if (singletonField != null) {
+            return callerPe.getField(implementor.getName(), singletonField, ValueType.object(implementor.getName()));
+        }
         return callerPe.construct(ctor.getOwnerName(), callSite.getArguments().toArray(new ValueEmitter[0]));
     }
 

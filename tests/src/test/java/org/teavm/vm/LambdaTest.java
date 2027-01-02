@@ -24,6 +24,7 @@ import java.lang.reflect.Array;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 import org.junit.Test;
@@ -53,6 +54,25 @@ public class LambdaTest {
     @Test
     public void boxParameterToSupertype() {
         assertEquals(".*.*.*.*.*", acceptIntPredicate(this::oddPredicate));
+    }
+
+    @Test
+    public void lambdaSingletonIdentity() {
+        Predicate<Object> first = nonCapturingPredicate();
+        Predicate<Object> second = nonCapturingPredicate();
+        Predicate<Object> otherSite = anotherNonCapturingPredicate();
+
+        assertTrue(first == second);
+        assertNotEquals(first, otherSite);
+        assertTrue(first.test("x"));
+    }
+
+    private Predicate<Object> nonCapturingPredicate() {
+        return value -> true;
+    }
+
+    private Predicate<Object> anotherNonCapturingPredicate() {
+        return value -> true;
     }
 
     @Test
