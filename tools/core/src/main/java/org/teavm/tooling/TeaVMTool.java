@@ -511,7 +511,11 @@ public class TeaVMTool {
             vm.setProperties(properties);
             vm.setProgramCache(incremental ? programCache : EmptyProgramCache.INSTANCE);
             vm.setCacheStatus(cacheStatus);
-            vm.setOptimizationLevel(!fastDependencyAnalysis && !incremental
+            // Trident experiment: allow the standard optimizer pipeline with the fast
+            // dependency analyzer when explicitly requested. The optimizer already gates
+            // its precision-sensitive paths on DependencyInfo.isPrecise().
+            var fastOptimize = Boolean.getBoolean("teavm.fastOptimize");
+            vm.setOptimizationLevel(!incremental && (!fastDependencyAnalysis || fastOptimize)
                     ? optimizationLevel
                     : TeaVMOptimizationLevel.SIMPLE);
             if (incremental) {
