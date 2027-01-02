@@ -91,7 +91,7 @@ public class TDefaultFileSystemProvider extends TFileSystemProvider {
     @Override
     public InputStream newInputStream(TPath path, TOpenOption... options) throws IOException {
         for (var option : options) {
-            if (option != TStandardOpenOption.READ || option != TLinkOption.NOFOLLOW_LINKS) {
+            if (option != TStandardOpenOption.READ && option != TLinkOption.NOFOLLOW_LINKS) {
                 throw new UnsupportedOperationException();
             }
         }
@@ -158,6 +158,9 @@ public class TDefaultFileSystemProvider extends TFileSystemProvider {
             var parentPath = defaultPath.getParent();
             var parentVfile = defaultPath.getFileSystem().vfs.getFile(
                     parentPath != null ? parentPath.pathString : ".");
+            if (parentVfile == null || !parentVfile.isDirectory()) {
+                throw new NoSuchFileException(parentPath != null ? parentPath.pathString : ".");
+            }
             parentVfile.createFile(defaultPath.getFileName().toString());
             vfile = defaultPath.getFileSystem().vfs.getFile(defaultPath.pathString);
         } else if (vfile.isDirectory() || checkThatDoesNotExist) {
@@ -168,6 +171,14 @@ public class TDefaultFileSystemProvider extends TFileSystemProvider {
             accessor.seek(0);
         }
         return new TFileOutputStream(accessor);
+    }
+
+    @Override
+    public org.teavm.classlib.java.nio.channels.TSeekableByteChannel newByteChannel(TPath path,
+            java.util.Set<? extends TOpenOption> options, TFileAttribute<?>... attrs) throws IOException {
+        var defaultPath = (TDefaultPath) path;
+        return org.teavm.classlib.java.nio.channels.TFileChannel.openPath(
+                defaultPath.toAbsolutePath().pathString, options);
     }
 
     @Override
@@ -289,7 +300,7 @@ public class TDefaultFileSystemProvider extends TFileSystemProvider {
 
         var srcVfile = defaultSource.getFileSystem().vfs.getFile(defaultSource.pathString);
         if (srcVfile == null || !srcVfile.isFile()) {
-            if (!srcVfile.exists()) {
+            if (srcVfile == null || !srcVfile.exists()) {
                 throw new NoSuchFileException(defaultSource.pathString);
             }
             throw new FileSystemException(defaultSource.pathString);
@@ -344,7 +355,7 @@ public class TDefaultFileSystemProvider extends TFileSystemProvider {
 
         var srcVfile = defaultSource.getFileSystem().vfs.getFile(defaultSource.pathString);
         if (srcVfile == null || !srcVfile.isFile()) {
-            if (!srcVfile.exists()) {
+            if (srcVfile == null || !srcVfile.exists()) {
                 throw new NoSuchFileException(defaultSource.pathString);
             }
             throw new FileSystemException(defaultSource.pathString);
