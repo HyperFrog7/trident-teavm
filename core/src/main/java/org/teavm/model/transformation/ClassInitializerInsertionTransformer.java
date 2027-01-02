@@ -40,14 +40,40 @@ public class ClassInitializerInsertionTransformer {
             return;
         }
         ClassReader cls = classes.get(method.getOwnerName());
-        boolean hasClinit = cls.getMethod(clinitDescriptor) != null
-                && classInitializerInfo.isDynamicInitializer(cls.getName());
-        if (hasClinit && needsClinitCall(method)) {
-            BasicBlock entryBlock = program.basicBlockAt(0);
-            InitClassInstruction initInsn = new InitClassInstruction();
-            initInsn.setClassName(method.getOwnerName());
-            entryBlock.addFirst(initInsn);
+        if (method.getName().equals("<clinit>")) {
+            if (cls.getParent() != null) {
+                insertInitializerIfDynamic(cls.getParent(), program);
+            }
+            return;
         }
+        if (!needsClinitCall(method)) {
+            return;
+        }
+        String className = cls.getName();
+        while (className != null) {
+            ClassReader current = classes.get(className);
+            if (current == null) {
+                break;
+            }
+            if (current.getMethod(clinitDescriptor) != null
+                    && classInitializerInfo.isDynamicInitializer(className)) {
+                insertInitializerIfDynamic(className, program);
+                break;
+            }
+            className = current.getParent();
+        }
+    }
+
+    private void insertInitializerIfDynamic(String className, Program program) {
+        ClassReader cls = classes.get(className);
+        if (cls == null || cls.getMethod(clinitDescriptor) == null
+                || !classInitializerInfo.isDynamicInitializer(className)) {
+            return;
+        }
+        BasicBlock entryBlock = program.basicBlockAt(0);
+        InitClassInstruction initInsn = new InitClassInstruction();
+        initInsn.setClassName(className);
+        entryBlock.addFirst(initInsn);
     }
 
     private static boolean needsClinitCall(MethodReader method) {
