@@ -23,7 +23,7 @@ jobs:
           distribution: temurin
       - name: Unit tests and jars
         run: |
-          ./gradlew :core:test :tests:compileTestJava :core:jar :jso:impl:jar :classlib:jar :tools:core:jar \
+          ./gradlew :core:test :tests:compileTestJava :core:jar :jso:impl:jar :classlib:jar :tools:core:relocateJar \
             --no-daemon --console=plain
       - name: Stage release jars
         run: |
