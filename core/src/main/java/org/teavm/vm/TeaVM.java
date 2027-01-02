@@ -517,16 +517,6 @@ public class TeaVM implements TeaVMHost, ServiceRepository {
                     dependencyAnalyzer.getClassHierarchy(), entryPoint);
             classInitializerAnalysis.analyze(dependencyAnalyzer);
             classInitializerInfo = classInitializerAnalysis;
-            for (String dbg : List.of("net.minecraft.world.entity.Entity",
-                    "net.minecraft.world.entity.LivingEntity",
-                    "net.minecraft.world.entity.Mob",
-                    "net.minecraft.world.entity.AgeableMob",
-                    "net.minecraft.world.entity.TamableAnimal",
-                    "net.minecraft.world.entity.animal.parrot.Parrot")) {
-                System.out.println("[clinit-debug] " + dbg + " dynamic="
-                        + classInitializerAnalysis.isDynamicInitializer(dbg) + " orderIndex="
-                        + classInitializerAnalysis.getInitializationOrder().indexOf(dbg));
-            }
             insertClassInit(classSet);
             eliminateClassInit(classSet);
         } else {
