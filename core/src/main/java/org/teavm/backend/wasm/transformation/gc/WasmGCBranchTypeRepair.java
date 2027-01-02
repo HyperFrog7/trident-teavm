@@ -402,7 +402,23 @@ public final class WasmGCBranchTypeRepair extends WasmDefaultExpressionVisitor {
             return operand;
         }
         var actual = typeInference.getSingleResult();
-        if (actual == null || actual == expected || !(actual instanceof WasmType.CompositeReference)) {
+        if (actual == null || actual == expected) {
+            return operand;
+        }
+        if (actual instanceof WasmType.SpecialReference) {
+            // Compact wasm-gc lowers receivers to anyref. Coroutine restore/spill paths can
+            // branch that anyref into a struct-typed block result (e.g. a suspend method whose
+            // state 0 returns `this`). Cast broader reference supertypes down to the expected
+            // struct; every value in these positions is already the target struct at runtime.
+            var kind = ((WasmType.SpecialReference) actual).kind;
+            if (kind == WasmType.SpecialReferenceKind.ANY
+                    || kind == WasmType.SpecialReferenceKind.EQ
+                    || kind == WasmType.SpecialReferenceKind.STRUCT) {
+                return new WasmCast(operand, (WasmType.Reference) expected);
+            }
+            return operand;
+        }
+        if (!(actual instanceof WasmType.CompositeReference)) {
             return operand;
         }
         var actualComposite = ((WasmType.CompositeReference) actual).composite;
