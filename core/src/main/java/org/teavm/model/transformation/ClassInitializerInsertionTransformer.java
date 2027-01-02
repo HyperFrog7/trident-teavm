@@ -41,8 +41,18 @@ public class ClassInitializerInsertionTransformer {
         }
         ClassReader cls = classes.get(method.getOwnerName());
         if (method.getName().equals("<clinit>")) {
-            if (cls.getParent() != null) {
-                insertInitializerIfDynamic(cls.getParent(), program);
+            String parentName = cls.getParent();
+            while (parentName != null) {
+                ClassReader parent = classes.get(parentName);
+                if (parent == null) {
+                    break;
+                }
+                if (parent.getMethod(clinitDescriptor) != null
+                        && classInitializerInfo.isDynamicInitializer(parentName)) {
+                    insertInitializerIfDynamic(parentName, program);
+                    break;
+                }
+                parentName = parent.getParent();
             }
             return;
         }
