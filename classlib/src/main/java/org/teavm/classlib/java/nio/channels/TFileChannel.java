@@ -77,32 +77,29 @@ public class TFileChannel implements TSeekableByteChannel, TReadableByteChannel,
         }
         for (Object raw : options) {
             String name = String.valueOf(raw);
-            switch (name) {
-                case "READ" -> read = true;
-                case "WRITE" -> write = true;
-                case "APPEND" -> {
-                    write = true;
-                    append = true;
-                }
-                case "CREATE" -> {
-                    write = true;
-                    create = true;
-                }
-                case "CREATE_NEW" -> {
-                    write = true;
-                    create = true;
-                    createNew = true;
-                }
-                case "TRUNCATE_EXISTING" -> {
-                    write = true;
-                    truncate = true;
-                }
-                case "DELETE_ON_CLOSE", "SPARSE", "SYNC", "DSYNC" -> {
-                    if (name.equals("SYNC") || name.equals("DSYNC")) {
-                        write = true;
-                    }
-                }
-                default -> throw new UnsupportedOperationException("Unsupported open option " + name);
+            if (name.equals("READ")) {
+                read = true;
+            } else if (name.equals("WRITE")) {
+                write = true;
+            } else if (name.equals("APPEND")) {
+                write = true;
+                append = true;
+            } else if (name.equals("CREATE")) {
+                write = true;
+                create = true;
+            } else if (name.equals("CREATE_NEW")) {
+                write = true;
+                create = true;
+                createNew = true;
+            } else if (name.equals("TRUNCATE_EXISTING")) {
+                write = true;
+                truncate = true;
+            } else if (name.equals("DELETE_ON_CLOSE") || name.equals("SPARSE")) {
+                // no filesystem state to change
+            } else if (name.equals("SYNC") || name.equals("DSYNC")) {
+                write = true;
+            } else {
+                throw new UnsupportedOperationException("Unsupported open option " + name);
             }
         }
         if (!read && !write) {
@@ -159,19 +156,28 @@ public class TFileChannel implements TSeekableByteChannel, TReadableByteChannel,
     }
 
     private static org.teavm.classlib.java.nio.file.TOpenOption mapOption(String name) {
-        return switch (name) {
-            case "READ" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.READ;
-            case "WRITE" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.WRITE;
-            case "APPEND" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.APPEND;
-            case "TRUNCATE_EXISTING" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.TRUNCATE_EXISTING;
-            case "CREATE" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.CREATE;
-            case "CREATE_NEW" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.CREATE_NEW;
-            case "DELETE_ON_CLOSE" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.DELETE_ON_CLOSE;
-            case "SPARSE" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.SPARSE;
-            case "SYNC" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.SYNC;
-            case "DSYNC" -> org.teavm.classlib.java.nio.file.TStandardOpenOption.DSYNC;
-            default -> throw new UnsupportedOperationException("Unsupported open option " + name);
-        };
+        if (name.equals("READ")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.READ;
+        } else if (name.equals("WRITE")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.WRITE;
+        } else if (name.equals("APPEND")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.APPEND;
+        } else if (name.equals("TRUNCATE_EXISTING")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.TRUNCATE_EXISTING;
+        } else if (name.equals("CREATE")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.CREATE;
+        } else if (name.equals("CREATE_NEW")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.CREATE_NEW;
+        } else if (name.equals("DELETE_ON_CLOSE")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.DELETE_ON_CLOSE;
+        } else if (name.equals("SPARSE")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.SPARSE;
+        } else if (name.equals("SYNC")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.SYNC;
+        } else if (name.equals("DSYNC")) {
+            return org.teavm.classlib.java.nio.file.TStandardOpenOption.DSYNC;
+        }
+        throw new UnsupportedOperationException("Unsupported open option " + name);
     }
 
     private void ensureOpen() throws IOException {
