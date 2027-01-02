@@ -23,13 +23,14 @@ jobs:
           distribution: temurin
       - name: Unit tests and jars
         run: |
-          ./gradlew :core:test :tests:compileTestJava :core:jar :jso:impl:jar :classlib:jar \
+          ./gradlew :core:test :tests:compileTestJava :core:jar :jso:impl:jar :classlib:jar :tools:core:jar \
             --no-daemon --console=plain
       - name: Stage release jars
         run: |
           mkdir -p dist-jars
           VERSION=$(grep '^teavm.project.version=' gradle.properties | cut -d= -f2)
           cp "core/build/libs/core-${VERSION}.jar" "dist-jars/teavm-core-${VERSION}.jar"
+          cp "tools/core/build/libs/core-${VERSION}.jar" "dist-jars/teavm-tooling-${VERSION}.jar"
           cp "jso/impl/build/libs/impl-${VERSION}.jar" "dist-jars/teavm-jso-impl-${VERSION}.jar"
           cp "classlib/build/libs/classlib-${VERSION}-original.jar" "dist-jars/teavm-classlib-${VERSION}.jar"
           mkdir -p dist-jars/fiber
