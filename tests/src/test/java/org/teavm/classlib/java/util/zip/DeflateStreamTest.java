@@ -65,6 +65,19 @@ public class DeflateStreamTest {
     }
 
     @Test
+    public void gzipOutputHandlesRepeatedFlush() throws IOException {
+        ByteArrayOutputStream byteArrayOutput = new ByteArrayOutputStream();
+        var gzipOutput = new java.util.zip.GZIPOutputStream(new java.io.BufferedOutputStream(byteArrayOutput));
+        var dataOutput = new java.io.DataOutputStream(gzipOutput);
+        dataOutput.write(longString.getBytes(StandardCharsets.UTF_8));
+        dataOutput.close();
+        byte[] data = byteArrayOutput.toByteArray();
+        try (var input = new GZIPInputStream(new ByteArrayInputStream(data))) {
+            assertEquals(longString, new String(input.readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
+
+    @Test
     public void zipOutputWorks() throws IOException {
         ByteArrayOutputStream byteArrayOutput = new ByteArrayOutputStream();
         ZipOutputStream zipOutput = new ZipOutputStream(byteArrayOutput);
