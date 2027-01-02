@@ -41,6 +41,7 @@ jobs:
             'org/teavm/classlib/java/nio/TJSBufferHelper*.class' \
             'org/teavm/classlib/java/nio/TByteBufferImpl*.class' \
             'org/teavm/classlib/java/util/stream/impl/TSimpleStreamImpl*.class' \
+            'org/teavm/classlib/java/util/stream/impl/TSimpleStreamSpliterator*.class' \
             'org/teavm/classlib/java/util/TTemplateCollections*.class' \
             'org/teavm/classlib/java/util/zip/TZipFile*.class' \
             'org/teavm/classlib/java/net/TURI*.class')
