@@ -18,6 +18,7 @@ package org.teavm.classlib.java.util;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import java.util.ArrayDeque;
@@ -368,5 +369,41 @@ public class ArrayDequeTest {
         } catch (NoSuchElementException e) {
             // ok
         }
+    }
+
+    @Test
+    public void iteratorRemoveConsumesAll() {
+        Deque<Integer> deque = new ArrayDeque<>();
+        for (int i = 0; i < 500; i++) {
+            deque.add(i);
+        }
+        Iterator<Integer> it = deque.iterator();
+        int count = 0;
+        while (it.hasNext()) {
+            Integer value = it.next();
+            assertNotNull(value);
+            it.remove();
+            count++;
+        }
+        assertEquals(500, count);
+        assertTrue(deque.isEmpty());
+    }
+
+    @Test
+    public void descendingIteratorRemoveConsumesAll() {
+        Deque<Integer> deque = new ArrayDeque<>();
+        for (int i = 0; i < 500; i++) {
+            deque.add(i);
+        }
+        Iterator<Integer> it = deque.descendingIterator();
+        int count = 0;
+        while (it.hasNext()) {
+            Integer value = it.next();
+            assertNotNull(value);
+            it.remove();
+            count++;
+        }
+        assertEquals(500, count);
+        assertTrue(deque.isEmpty());
     }
 }

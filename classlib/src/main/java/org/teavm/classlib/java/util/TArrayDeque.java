@@ -306,8 +306,9 @@ public class TArrayDeque<E> extends TAbstractCollection<E> implements TDeque<E>,
                 }
                 boolean toLeft = removeAt(lastIndex);
                 if (toLeft) {
-                    index = modInc(index, array.length);
+                    index = modDec(index, array.length);
                 }
+                --left;
                 lastIndex = -1;
             }
         };
@@ -350,6 +351,7 @@ public class TArrayDeque<E> extends TAbstractCollection<E> implements TDeque<E>,
                 if (!toLeft) {
                     index = modInc(index, array.length);
                 }
+                --left;
                 lastIndex = -1;
             }
         };
