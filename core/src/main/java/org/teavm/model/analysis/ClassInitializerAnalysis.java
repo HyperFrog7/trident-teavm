@@ -120,8 +120,15 @@ public class ClassInitializerAnalysis implements ClassInitializerInfo {
         var previousClass = currentAnalyzedClass;
         currentAnalyzedClass = className;
 
-        var initializer = cls.getMethod(CLINIT);
         var isStatic = true;
+        if (cls.getParent() != null) {
+            analyze(cls.getParent());
+            if (isDynamicInitializer(cls.getParent())) {
+                isStatic = false;
+            }
+        }
+
+        var initializer = cls.getMethod(CLINIT);
         if (initializer != null) {
             if (methodAnalysisDepth >= METHOD_ANALYSIS_DEPTH_THRESHOLD) {
                 isStatic = false;
