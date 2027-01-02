@@ -122,6 +122,7 @@ public class WasmGCTarget implements TeaVMTarget, TeaVMWasmGCHost {
 
     public WasmGCTarget() {
         customTypeMapperFactories.add(new WasmGCAsyncTypeMapperFactory());
+        compactMode = Boolean.getBoolean("teavm.wasm-gc.compact");
     }
 
     public void setObfuscated(boolean obfuscated) {
