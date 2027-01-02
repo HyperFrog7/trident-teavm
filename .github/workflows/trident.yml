@@ -39,7 +39,7 @@ jobs:
           mkdir -p dist-jars/classlib-override
           (cd dist-jars/classlib-override && unzip -q "../teavm-classlib-${VERSION}.jar" \
             'org/teavm/classlib/java/nio/TJSBufferHelper*.class' \
-            'org/teavm/classlib/java/nio/TByteBufferImpl*.class' \
+            'org/teavm/classlib/java/nio/TByteBuffer*.class' \
             'org/teavm/classlib/java/util/stream/impl/TSimpleStreamImpl*.class' \
             'org/teavm/classlib/java/util/stream/impl/TSimpleStreamSpliterator*.class' \
             'org/teavm/classlib/java/util/TArrayDeque*.class' \

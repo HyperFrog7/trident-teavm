@@ -433,8 +433,10 @@ public abstract class TByteBuffer extends TBuffer implements TComparable<TByteBu
         position(index);
         limit(index + length);
         TByteBuffer result = slice();
-        position(savedPosition);
+        // Restore the limit first: the saved position can sit past the
+        // temporary limit set for the slice.
         limit(savedLimit);
+        position(savedPosition);
         return result;
     }
 }
